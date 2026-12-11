@@ -33,13 +33,16 @@ enum class OnixMood(@DrawableRes val art: Int, val description: String) {
 fun OnixMascot(
     mood: OnixMood,
     modifier: Modifier = Modifier,
-    size: Dp = 96.dp,
+    size: Dp? = null,
     decorative: Boolean = false,
 ) {
+    // Callers either pin a size or hand over a fill/aspectRatio modifier; the
+    // art is square, so ContentScale.Fit keeps it undistorted either way.
+    val sized = if (size != null) modifier.size(size) else modifier
     Image(
         painter = painterResource(mood.art),
         contentDescription = if (decorative) null else mood.description,
-        modifier = modifier.size(size),
+        modifier = sized,
         contentScale = ContentScale.Fit,
     )
 }

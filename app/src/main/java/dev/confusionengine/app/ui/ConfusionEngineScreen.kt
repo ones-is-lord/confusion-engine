@@ -138,6 +138,8 @@ fun ConfusionEngineScreen(viewModel: ConfusionEngineViewModel, modifier: Modifie
                     viewModel = viewModel,
                     onToggle = { toolbarVisible = false },
                 )
+            } else if (state.screen == Screen.GENERATE) {
+                ToolbarHandle(onOpen = { toolbarVisible = true })
             }
             Column(
                 modifier = Modifier
@@ -221,7 +223,11 @@ fun ConfusionEngineScreen(viewModel: ConfusionEngineViewModel, modifier: Modifie
     }
 
     if (state.showOnboarding) {
-        OnboardingDialog(onDismiss = viewModel::finishOnboarding)
+        SetupWizard(
+            state = state,
+            viewModel = viewModel,
+            onDismiss = viewModel::finishOnboarding,
+        )
     }
 
     if (showAdultConfirm) {
@@ -318,7 +324,7 @@ private fun GeneratePane(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OnixMascot(mood = OnixMood.ERROR, size = 64.dp, decorative = true)
+                    OnixMascot(mood = OnixMood.ERROR, size = 76.dp, decorative = true)
                     Panel(modifier = Modifier.weight(1f)) {
                         Text("Stop", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
                         Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -652,10 +658,10 @@ private fun ResultPanel(state: UiState, viewModel: ConfusionEngineViewModel) {
         } else {
             if (state.isGenerating) {
                 RainbowSwirl(
-                    modifier = Modifier.fillMaxSize().padding(28.dp),
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
                     periodMillis = 9_000,
-                    strokeWidth = 2.dp,
-                    alpha = 0.55f,
+                    strokeWidth = 7.dp,
+                    alpha = 0.7f,
                     arms = 3,
                 )
             }
@@ -665,7 +671,7 @@ private fun ResultPanel(state: UiState, viewModel: ConfusionEngineViewModel) {
             ) {
                 OnixMascot(
                     mood = if (state.isGenerating) OnixMood.THINKING else OnixMood.IDLE,
-                    size = 132.dp,
+                    modifier = Modifier.fillMaxWidth(0.55f).aspectRatio(1f),
                     decorative = true,
                 )
                 Text(
@@ -686,7 +692,7 @@ private fun ResultPanel(state: UiState, viewModel: ConfusionEngineViewModel) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.celebrate) {
-                    OnixMascot(mood = OnixMood.EXCITED, size = 36.dp, decorative = true)
+                    OnixMascot(mood = OnixMood.EXCITED, size = 44.dp, decorative = true)
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(

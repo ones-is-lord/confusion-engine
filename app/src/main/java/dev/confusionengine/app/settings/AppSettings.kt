@@ -67,9 +67,20 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_AUTOSAVE, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTOSAVE, value).apply()
 
-    var onboardingDone: Boolean
-        get() = prefs.getBoolean(KEY_ONBOARDING, false)
-        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
+    /**
+     * Bumped whenever the walkthrough gains a page worth seeing again, so an
+     * update re-opens setup once instead of silently skipping it.
+     */
+    var setupVersion: Int
+        get() = prefs.getInt(KEY_SETUP_VERSION, if (prefs.getBoolean(KEY_ONBOARDING, false)) 1 else 0)
+        set(value) = prefs.edit().putInt(KEY_SETUP_VERSION, value).apply()
+
+    val setupSeen: Boolean get() = setupVersion >= CURRENT_SETUP_VERSION
+
+    fun markSetupSeen() {
+        prefs.edit().putInt(KEY_SETUP_VERSION, CURRENT_SETUP_VERSION)
+            .putBoolean(KEY_ONBOARDING, true).apply()
+    }
 
     var activeModelId: String
         get() = prefs.getString(KEY_ACTIVE_MODEL, "") ?: ""
@@ -109,6 +120,8 @@ class AppSettings(context: Context) {
         const val KEY_ADULT = "adult_mode"
         const val KEY_AUTOSAVE = "auto_save"
         const val KEY_ONBOARDING = "onboarding_done"
+        const val KEY_SETUP_VERSION = "setup_version"
+        const val CURRENT_SETUP_VERSION = 2
         const val KEY_ACTIVE_MODEL = "active_model"
         const val KEY_STEPS = "steps"
         const val KEY_CFG = "guidance"

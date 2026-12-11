@@ -70,7 +70,7 @@ multi-gigabyte download fail later.
 | Model store: folder import, zip install, catalog client | working |
 | Output to `Pictures/ConfusionEngine`, gallery, viewer, share, delete | working |
 | Gallery regenerate from the sidecar index | working on API 29+ |
-| Explore (styles, starters, categories) and onboarding | working |
+| Explore (styles, starters, categories) and the first-run setup wizard | working |
 | Brand pass: Onix mascot, adaptive icon, Compose swirl, vector glyphs | working |
 | Local img2img (VAE encoder path) | written, needs a real export |
 | ONNX pipeline (text → UNet loop → VAE) | written, **unverified against a real export** |
@@ -109,9 +109,15 @@ lock screen. Images leave the app only when you save or share one.
 ## Interface
 
 Bottom navigation: **Create**, **Gallery**, **Explore**, **Settings** (models
-live behind Settings → Manage models). Create keeps style, size and tuning in a
-collapsible side toolbar; swipe down for quick actions (rescan, load example,
-refresh catalog). Controls hide while a run is in progress.
+live behind Settings → Manage models). Create keeps a column of square buttons
+on the left: four styles (Anime, Manga, Comic, Illust), three aspect ratios
+(1:1, 2:3, 3:2) and **Tune** for steps, guidance and batch. Collapse the column
+with ‹ and bring it back with ›. Swipe down for quick actions (rescan, load
+example, refresh catalog). Controls hide while a run is in progress.
+
+First launch runs a three-page setup: what the app does, a hardware scan with a
+pre-flight estimate, then a choice of on-device download, A1111 over Wi-Fi, or a
+cloud key. Settings → **Run setup again** replays it.
 
 **Onix**, the black cat with rainbow spiral eyes and a pixel-question-mark collar
 charm, is the guide. Onix appears only where the app has something to say: idle

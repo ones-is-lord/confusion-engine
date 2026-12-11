@@ -11,8 +11,8 @@ android {
         applicationId = "dev.confusionengine.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.1.0-test.3"
+        versionCode = 4
+        versionName = "0.1.0-test.4"
 
         // Phone-class arm64 only. x86 is only useful for the emulator.
         ndk { abiFilters += listOf("arm64-v8a") }

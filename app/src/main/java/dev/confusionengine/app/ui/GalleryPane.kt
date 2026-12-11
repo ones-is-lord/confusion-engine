@@ -114,7 +114,7 @@ fun GalleryPane(state: UiState, viewModel: ConfusionEngineViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                OnixMascot(mood = OnixMood.CURIOUS, size = 88.dp, decorative = true)
+                OnixMascot(mood = OnixMood.CURIOUS, modifier = Modifier.fillMaxWidth(0.45f).aspectRatio(1f), decorative = true)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Nothing here yet.", style = MaterialTheme.typography.bodyMedium)
                     Text(

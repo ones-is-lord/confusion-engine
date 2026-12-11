@@ -64,7 +64,7 @@ The packet contains **no** Confusion Studio character art, and none was added.
 | Generation finished | `EXCITED` for 2.5s next to the seed line | Result row (`UiState.celebrate`) |
 | Generation failed | `ERROR` beside the error panel, copy blames the engine, not the user | Create screen |
 | Empty gallery | `CURIOUS` beside the "Nothing here yet" copy | Gallery |
-| First run | `IDLE` under the wordmark | Onboarding dialog |
+| First run | `IDLE` under the wordmark | Setup wizard, page one |
 
 `SLEEPING` and `CHEER` are available in `OnixMood` but deliberately unused: the
 app has no state that means "asleep" or "cheering" without inventing one.

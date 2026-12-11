@@ -106,8 +106,9 @@ conventions.
   categories.
   - Done: style cards with "Use", six prompt starters, and a category list
     (categories are labelled as prompt hints, not filters).
-- [x] Add skippable onboarding for the app workflow.
-  - One dialog on first launch, stored in `AppSettings.onboardingDone`.
+- [x] Add skippable setup for the app workflow.
+  - Three-page wizard on first launch (welcome, hardware scan, engine choice),
+    stored in `AppSettings.onboardingDone`, replayable from Settings.
 - [x] Add the supplied brand assets (Onix mascot, wordmark, pixel question
   mark, swirl) and wire them into the launcher, onboarding, loading, empty, and
   error states. Anime girl art is Confusion Studio property and is excluded.

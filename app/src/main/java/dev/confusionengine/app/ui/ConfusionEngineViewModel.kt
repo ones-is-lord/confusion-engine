@@ -34,6 +34,7 @@ import dev.confusionengine.app.prompt.PromptStack
 import dev.confusionengine.app.safety.PromptGuard
 import dev.confusionengine.app.safety.SafetyData
 import dev.confusionengine.app.settings.AppSettings
+import dev.confusionengine.app.settings.CloudPreset
 import dev.confusionengine.app.settings.EngineChoice
 import dev.confusionengine.app.style.StylePresets
 import kotlinx.coroutines.CancellationException
@@ -186,7 +187,7 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
                 adultMode = settings.adultMode,
                 autoSave = settings.autoSave,
                 modelRootPath = models.root.absolutePath,
-                showOnboarding = !settings.onboardingDone,
+                showOnboarding = !settings.setupSeen,
             )
         }
         refreshDevice()
@@ -201,8 +202,17 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     fun finishOnboarding() {
-        settings.onboardingDone = true
+        settings.markSetupSeen()
         _state.update { it.copy(showOnboarding = false) }
+    }
+
+    /** Re-runs the first-run walkthrough from Settings. */
+    fun openSetup() = _state.update { it.copy(showOnboarding = true) }
+
+    fun applyCloudPreset(preset: CloudPreset) {
+        settings.cloudBaseUrl = preset.baseUrl
+        settings.cloudModel = preset.model
+        _state.update { it.copy(cloudBaseUrl = preset.baseUrl, cloudModel = preset.model) }
     }
 
     // ----------------------------------------------------------------- gallery
@@ -704,6 +714,56 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
                     message = result.fold(
                         onSuccess = { "A1111/Forge is reachable." },
                         onFailure = { error -> "A1111 test failed: ${error.message}" },
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Spends one real request so "does my key work" gets a truthful answer
+     * instead of a shape check. Uses 1024x1024 because hosted models usually
+     * reject 512x512.
+     */
+    fun testCloudRender() {
+        val account = _state.value
+        if (account.cloudBaseUrl.isBlank() || account.cloudKey.isBlank()) {
+            _state.update { it.copy(message = "Enter the cloud base URL and API key first.") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(status = "Sending a test render…") }
+            val probe = OpenAiImageEngine(
+                account.cloudBaseUrl,
+                account.cloudKey,
+                account.cloudModel.ifBlank { "gpt-image-1" },
+            )
+            val result = runCatching {
+                probe.load(File(app.filesDir, "cloud")).getOrThrow()
+                probe.generate(
+                    GenerationRequest(
+                        prompt = "a single red apple on a plain white background, product photo",
+                        negativePrompt = "",
+                        width = 1024,
+                        height = 1024,
+                        steps = 1,
+                        guidance = 1f,
+                        seed = 1L,
+                    ),
+                    onProgress = {},
+                )
+            }
+            probe.close()
+            _state.update {
+                it.copy(
+                    status = "",
+                    message = result.fold(
+                        onSuccess = { image ->
+                            "Cloud test render succeeded (${image.width}×${image.height})."
+                        },
+                        onFailure = { error ->
+                            "Cloud test render failed: ${error.message}"
+                        },
                     ),
                 )
             }

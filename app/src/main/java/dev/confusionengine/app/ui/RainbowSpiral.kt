@@ -30,7 +30,7 @@ import kotlin.math.sin
 fun RainbowSwirl(
     modifier: Modifier = Modifier,
     periodMillis: Int = 24_000,
-    strokeWidth: Dp = 3.dp,
+    strokeWidth: Dp = 8.dp,
     alpha: Float = 0.4f,
     arms: Int = 3,
     animated: Boolean = true,
@@ -86,7 +86,7 @@ private fun DrawScope.drawRainbowSwirl(
                     color = rainbowAt(t),
                     start = start,
                     end = point,
-                    strokeWidth = strokeWidth * (0.35f + 0.65f * t),
+                    strokeWidth = strokeWidth * (0.55f + 0.45f * t),
                     cap = StrokeCap.Round,
                     alpha = alpha,
                 )

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.confusionengine.app.BuildConfig
+import dev.confusionengine.app.settings.CloudPresets
 import dev.confusionengine.app.settings.EngineChoice
 
 @Composable
@@ -69,6 +70,7 @@ fun SettingsPane(
                 onClick = { viewModel.setEngineChoice(EngineChoice.CLOUD) },
             )
         }
+        OutlinedButton(onClick = viewModel::openSetup) { Text("Run setup again") }
         Text(
             "In use: ${state.engineLabel}. ${state.engineNote}",
             style = MaterialTheme.typography.bodySmall,
@@ -103,6 +105,20 @@ fun SettingsPane(
 
         SectionLabel("Cloud (OpenAI-compatible)")
         Panel {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CloudPresets.all.take(2).forEach { preset ->
+                    OutlinedButton(onClick = { viewModel.applyCloudPreset(preset) }) {
+                        Text(preset.label)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CloudPresets.all.drop(2).forEach { preset ->
+                    OutlinedButton(onClick = { viewModel.applyCloudPreset(preset) }) {
+                        Text(preset.label)
+                    }
+                }
+            }
             SettingField(
                 value = state.cloudBaseUrl,
                 label = "Base URL",
@@ -122,7 +138,10 @@ fun SettingsPane(
                 placeholder = "gpt-image-1",
                 onChange = viewModel::setCloudModel,
             )
-            OutlinedButton(onClick = viewModel::testCloud) { Text("Check settings") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = viewModel::testCloud) { Text("Check settings") }
+                OutlinedButton(onClick = viewModel::testCloudRender) { Text("Test render") }
+            }
             Text(
                 "Text-to-image only; negative prompts and LoRAs are ignored by most cloud APIs. " +
                     "Pick a model that accepts the selected size and returns b64_json or a URL.",

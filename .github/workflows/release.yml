@@ -9,7 +9,7 @@ on:
       tag:
         description: Release tag to create or update
         required: true
-        default: v0.1.0-test.3
+        default: v0.1.0-test.4
 
 permissions:
   contents: write
