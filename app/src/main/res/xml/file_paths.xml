@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Legacy (API 26-28) output path, exposed read-only through FileProvider. -->
+    <external-path
+        name="confusionengine_pictures"
+        path="Pictures/ConfusionEngine/" />
+</paths>

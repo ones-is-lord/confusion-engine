@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flat colour for launchers and tools that read a single background value. -->
+    <color name="ic_launcher_background">#08080A</color>
+</resources>
