@@ -1,5 +1,58 @@
 [
   {
+    "id": "tiny-sd-fp16",
+    "name": "Tiny-SD 0.5B · fp16 (ONNX)",
+    "baseModel": "SD 1.5",
+    "sizeMb": 1015,
+    "minRamMb": 3000,
+    "nsfw": false,
+    "description": "Real SD 1.5 architecture, distilled to 0.5B. 1.0 GB of graphs, no external weights, tokenizer included. Soft at 512px, but it runs on 4 GB tablets like the Lenovo TB311FU and downloads in minutes. 384px and 16 steps are the safe defaults on that class of hardware.",
+    "license": "CreativeML OpenRAIL-M",
+    "triggerWords": [],
+    "zipUrl": "",
+    "zipSha256": "",
+    "recommendedSteps": 16,
+    "recommendedGuidance": 7.0,
+    "files": [
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/text_encoder/model.onnx",
+        "path": "text_encoder/model.onnx",
+        "sizeMb": 235,
+        "sha256": "10ee490937f4971fb2f34a9c3773153756afe456d5b8e5132918371e60e5b861"
+      },
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/unet/model.onnx",
+        "path": "unet/model.onnx",
+        "sizeMb": 618,
+        "sha256": "1a6b80f6bc772314ae62dce60f610b2d0ec2abb3f42b8074600228698e46ae44"
+      },
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/vae_decoder/model.onnx",
+        "path": "vae_decoder/model.onnx",
+        "sizeMb": 95,
+        "sha256": "8c041386f53d56f4b8b58e8c116d2b77687e1b533419e754c4c7e44d39fae273"
+      },
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/vae_encoder/model.onnx",
+        "path": "vae_encoder/model.onnx",
+        "sizeMb": 65,
+        "sha256": "1aa67309d6492f40628d8d27a0954c225c322da0050a0449ecfbfcc97d0a06a7"
+      },
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/tokenizer/vocab.json",
+        "path": "tokenizer/vocab.json",
+        "sizeMb": 1,
+        "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+      },
+      {
+        "url": "https://huggingface.co/RanaLLC/tiny-sd-onnx-fp16/resolve/main/tokenizer/merges.txt",
+        "path": "tokenizer/merges.txt",
+        "sizeMb": 1,
+        "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      }
+    ]
+  },
+  {
     "id": "sd15-anime-int8",
     "name": "Anime / Cel · int8 (ONNX)",
     "baseModel": "SD 1.5",
@@ -8,7 +61,10 @@
     "nsfw": false,
     "description": "512px anime checkpoint, int8 quantised. The baseline that fits 4 GB phones. Export with a vae_encoder graph to enable reference images.",
     "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
-    "triggerWords": ["anime", "cel shading"],
+    "triggerWords": [
+      "anime",
+      "cel shading"
+    ],
     "zipUrl": "",
     "zipSha256": ""
   },
@@ -21,7 +77,10 @@
     "nsfw": false,
     "description": "Bold-ink comic checkpoint at fp16. Best at 512x768 with 24 steps.",
     "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
-    "triggerWords": ["american comic", "bold ink"],
+    "triggerWords": [
+      "american comic",
+      "bold ink"
+    ],
     "zipUrl": "",
     "zipSha256": ""
   },
@@ -34,7 +93,11 @@
     "nsfw": false,
     "description": "Black-and-white ink and screentone checkpoint, int8. Good for panels and line art.",
     "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
-    "triggerWords": ["manga", "ink", "screentone"],
+    "triggerWords": [
+      "manga",
+      "ink",
+      "screentone"
+    ],
     "zipUrl": "",
     "zipSha256": ""
   }

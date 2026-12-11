@@ -45,7 +45,7 @@ Full walkthrough, engine setup and troubleshooting:
 
 | Engine | Use it for | Needs |
 | --- | --- | --- |
-| **On-device ONNX** | Offline generation on the phone | An ONNX bundle you export once |
+| **On-device ONNX** | Offline generation on the phone | One tap in setup: Tiny-SD, 1.0 GB |
 | **A1111 / Forge / SD.Next** | Civitai checkpoints, LoRAs, img2img, weak phones | `--api` on a PC reachable over LAN |
 | **Cloud BYOK** | No PC, simplest setup | An OpenAI-compatible key and model name |
 
@@ -58,6 +58,16 @@ The remote path is honest about formats: Civitai ships `.safetensors`, which the
 on-device engine cannot load. Every catalog entry says so instead of letting a
 multi-gigabyte download fail later.
 
+The on-device path has a real model now. Setup offers **Tiny-SD 0.5B (fp16,
+1.0 GB)**: an SD 1.5 distillation, downloaded file by file from Hugging Face,
+each file SHA-256 checked, installed into the app's model folder and selected
+automatically with its own sampler defaults (16 steps, CFG 7). On a 4 GB tablet the
+long edge is clamped to 384px, because 512px plus CFG is more memory than a
+4 GB Android device leaves for an app. It produces
+coherent 512px images; it is softer than full SD 1.5 and slower than you would
+like on a budget phone. `MODEL_SOURCE_CATALOG.md` lists what else fits and what
+does not, `MODEL_COMPATIBILITY_AUDIT.md` records what was verified and how.
+
 ## Status
 
 | Part | State |
@@ -67,7 +77,8 @@ multi-gigabyte download fail later.
 | Engine router: on-device / A1111 / cloud / auto | working |
 | Three-tier prompts, 75-token budgeting, truncation warning | working |
 | Prompt guard, blocklists, unit tests | working |
-| Model store: folder import, zip install, catalog client | working |
+| Model store: folder import, zip install, multi-file catalog install, SHA-256 | working |
+| On-device generation with a real fp16 bundle | verified on desktop CPU, untested on phone |
 | Output to `Pictures/ConfusionEngine`, gallery, viewer, share, delete | working |
 | Gallery regenerate from the sidecar index | working on API 29+ |
 | Explore (styles, starters, categories) and the first-run setup wizard | working |

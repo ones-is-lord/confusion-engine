@@ -161,3 +161,15 @@ conventions.
 - The application package retains the historical ConfusionEngine name.
 - Never commit model weights, secrets, or generated images. Check
   `MODEL-LICENSES.md` for model-specific requirements.
+
+## Model availability
+
+- [x] Multi-file catalog downloads with per-file SHA-256.
+- [x] fp16 / int32 graph support in the ONNX engine.
+- [x] Per-model sampler defaults (steps, CFG) applied on selection.
+- [x] Tiny-SD 0.5B fp16 wired as the first real download.
+- [ ] Pre-flight graph validation (opset, dtypes, embedding width) before "ready".
+- [ ] Resumable downloads, cancel button, free-space check.
+- [ ] Memory guard around session creation.
+- [ ] Device test: time, peak RSS, thermals on a real phone.
+- [ ] Second bundle: SD-Turbo for 8 GB devices.

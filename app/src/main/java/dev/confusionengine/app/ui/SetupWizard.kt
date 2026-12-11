@@ -223,6 +223,7 @@ private fun EnginePage(
     SetupMode.entries.forEach { option ->
         Tile(
             selected = mode == option,
+            modifier = Modifier.fillMaxWidth(),
             title = option.label,
             subtitle = when (option) {
                 SetupMode.DOWNLOAD -> "Offline ONNX on this phone"
@@ -278,7 +279,8 @@ private fun DownloadSection(state: UiState, viewModel: ConfusionEngineViewModel)
             Column(Modifier.weight(1f)) {
                 Text(entry.name, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "${entry.sizeMb} MB · needs ${entry.minRamMb / 1024} GB RAM · ${entry.baseModel}",
+                    "${entry.totalMb} MB · needs ${entry.minRamMb / 1024} GB RAM · ${entry.baseModel}" +
+                        if (entry.recommendedSteps > 0) " · ${entry.recommendedSteps} steps" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

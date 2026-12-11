@@ -30,6 +30,7 @@ import dev.confusionengine.app.output.GenerationRecord
 import dev.confusionengine.app.output.OutputStore
 import dev.confusionengine.app.prompt.LlmPromptCompiler
 import dev.confusionengine.app.prompt.PromptComposer
+import dev.confusionengine.app.style.SizePreset
 import dev.confusionengine.app.prompt.PromptStack
 import dev.confusionengine.app.safety.PromptGuard
 import dev.confusionengine.app.safety.SafetyData
@@ -39,6 +40,7 @@ import dev.confusionengine.app.settings.EngineChoice
 import dev.confusionengine.app.style.StylePresets
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -488,6 +490,7 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
             return
         }
         models.select(model)
+        applyRecommendations(model)
         resetEngine()
         refreshModels()
         _state.update { it.copy(message = "${model.name} selected.") }
@@ -608,6 +611,7 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
             _state.update { it.copy(download = null) }
             result.onSuccess { model ->
                 models.select(model)
+                applyRecommendations(model)
                 resetEngine()
                 _state.update {
                     it.copy(
@@ -857,6 +861,34 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
+    /**
+     * Turbo and LCM checkpoints are unusable at the style defaults (28 steps,
+     * CFG 7), so a bundle that declares its own recipe overrides them once.
+     */
+    private fun applyRecommendations(model: StoredModel) {
+        if (model.recommendedSteps > 0) setSteps(model.recommendedSteps)
+        if (model.recommendedGuidance > 0f) setGuidance(model.recommendedGuidance)
+    }
+
+    /**
+     * A 4 GB tablet has roughly 2 GB left for the app; a 512px CFG run holds the
+     * weights, two 64x64 UNet passes and the VAE at once and can be killed by
+     * the OS. Drop the long edge to 384 (still a multiple of 64) below 6 GB.
+     */
+    private fun fitSizeToMemory(size: SizePreset): SizePreset {
+        val local = when (_state.value.engineChoice) {
+            EngineChoice.LOCAL -> true
+            EngineChoice.AUTO -> _state.value.activeModel?.runnableLocally == true
+            else -> false
+        }
+        val ram = _state.value.profile?.totalRamMb ?: return size
+        val longEdge = maxOf(size.width, size.height)
+        if (!local || ram >= 6000 || longEdge <= 384) return size
+        val factor = 384f / longEdge
+        fun snap(value: Int) = ((value * factor / 64f).roundToInt() * 64).coerceAtLeast(256)
+        return size.copy(width = snap(size.width), height = snap(size.height))
+    }
+
     private fun resetEngine() {
         if (_state.value.isGenerating) return
         closeEngine()
@@ -988,7 +1020,9 @@ class ConfusionEngineViewModel(application: Application) : AndroidViewModel(appl
         }
 
         val style = StylePresets.byId(current.styleId)
-        val size = StylePresets.sizes[current.sizeIndex.coerceIn(0, StylePresets.sizes.lastIndex)]
+        val size = fitSizeToMemory(
+            StylePresets.sizes[current.sizeIndex.coerceIn(0, StylePresets.sizes.lastIndex)],
+        )
         val stack = PromptStack(current.systemPrompt, current.sessionPrompt, current.primaryPrompt)
         val baseNegative = listOf(EngineDefaults.NEGATIVE_BASE, current.negative)
             .filter { it.isNotBlank() }

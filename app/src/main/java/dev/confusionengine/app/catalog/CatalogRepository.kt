@@ -11,6 +11,14 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** One file of a multi-file bundle, e.g. unet/model.onnx from a Hugging Face repo. */
+data class CatalogFile(
+    val url: String,
+    val path: String,
+    val sizeMb: Int = 0,
+    val sha256: String = "",
+)
+
 data class CatalogEntry(
     val id: String,
     val name: String,
@@ -23,8 +31,14 @@ data class CatalogEntry(
     val triggerWords: List<String> = emptyList(),
     val zipUrl: String = "",
     val zipSha256: String = "",
+    val files: List<CatalogFile> = emptyList(),
+    val recommendedSteps: Int = 0,
+    val recommendedGuidance: Float = 0f,
 ) {
-    val configured: Boolean get() = zipUrl.isNotBlank()
+    val configured: Boolean get() = zipUrl.isNotBlank() || files.isNotEmpty()
+
+    /** Total download size, from the per-file sizes when the bundle is multi-file. */
+    val totalMb: Int get() = if (files.isNotEmpty()) files.sumOf { it.sizeMb } else sizeMb
 
     fun fits(totalRamMb: Int): Boolean = totalRamMb >= minRamMb
 }
@@ -70,12 +84,17 @@ class CatalogRepository(private val context: Context) {
             if (!entry.configured) {
                 error("No download URL for this catalogue entry yet. Add one or import an ONNX bundle manually.")
             }
-            val cacheDir = File(context.cacheDir, "catalog").apply { mkdirs() }
-            // IDs come from a user-supplied catalog; keep the cache path inside cacheDir.
+            // IDs come from a user-supplied catalog; keep paths inside our own dirs.
             val safeId = entry.id
                 .replace(Regex("[^A-Za-z0-9._-]"), "_")
                 .take(48)
                 .ifBlank { "catalog-model" }
+
+            if (entry.files.isNotEmpty()) {
+                return@runCatching installFiles(entry, store, safeId, onProgress)
+            }
+
+            val cacheDir = File(context.cacheDir, "catalog").apply { mkdirs() }
             val zip = File(cacheDir, "$safeId.zip")
             try {
                 download(entry.zipUrl, zip, onProgress)
@@ -95,10 +114,62 @@ class CatalogRepository(private val context: Context) {
                     source = "catalog",
                     nsfw = entry.nsfw,
                     triggerWords = entry.triggerWords,
+                    recommendedSteps = entry.recommendedSteps,
+                    recommendedGuidance = entry.recommendedGuidance,
                 ).getOrThrow()
             } finally {
                 zip.delete()
             }
+        }
+    }
+
+    /**
+     * Pulls a bundle file by file. Staging lives next to the models directory so
+     * the final move is a rename rather than a second gigabyte of copying, and
+     * outside it so a half-finished download never shows up as a model.
+     */
+    private suspend fun installFiles(
+        entry: CatalogEntry,
+        store: ModelStore,
+        safeId: String,
+        onProgress: (Long, Long) -> Unit,
+    ): StoredModel {
+        val staging = File(store.root.parentFile ?: context.cacheDir, ".staging-$safeId")
+        staging.deleteRecursively()
+        staging.mkdirs()
+        try {
+            val expected = entry.files.sumOf { it.sizeMb.toLong() * 1024 * 1024 }
+            var done = 0L
+            entry.files.forEach { file ->
+                val target = File(staging, file.path)
+                val root = staging.canonicalFile
+                if (!target.canonicalFile.toPath().startsWith(root.toPath())) {
+                    error("Refusing a catalog path that escapes the bundle: ${file.path}")
+                }
+                target.parentFile?.mkdirs()
+                val declared = file.sizeMb.toLong() * 1024 * 1024
+                download(file.url, target) { copied, total ->
+                    val size = if (total > 0) total else declared
+                    onProgress(done + copied.coerceAtMost(size), expected)
+                }
+                if (file.sha256.isNotBlank() && !sha256(target).equals(file.sha256, true)) {
+                    error("Checksum mismatch for ${file.path}")
+                }
+                done += if (declared > 0) declared else target.length()
+            }
+            return store.installDirectory(
+                sourceDir = staging,
+                id = entry.id,
+                name = entry.name,
+                baseModel = entry.baseModel,
+                source = "catalog",
+                nsfw = entry.nsfw,
+                triggerWords = entry.triggerWords,
+                recommendedSteps = entry.recommendedSteps,
+                recommendedGuidance = entry.recommendedGuidance,
+            ).getOrThrow()
+        } finally {
+            staging.deleteRecursively()
         }
     }
 
@@ -158,6 +229,25 @@ class CatalogRepository(private val context: Context) {
                 triggerWords = triggers,
                 zipUrl = item.optString("zipUrl", ""),
                 zipSha256 = item.optString("zipSha256", ""),
+                files = item.optJSONArray("files")?.let { array ->
+                    (0 until array.length()).mapNotNull { index ->
+                        val file = array.optJSONObject(index) ?: return@mapNotNull null
+                        val url = file.optString("url")
+                        val path = file.optString("path")
+                        if (url.isBlank() || path.isBlank()) {
+                            null
+                        } else {
+                            CatalogFile(
+                                url = url,
+                                path = path,
+                                sizeMb = file.optInt("sizeMb", 0),
+                                sha256 = file.optString("sha256", ""),
+                            )
+                        }
+                    }
+                } ?: emptyList(),
+                recommendedSteps = item.optInt("recommendedSteps", 0),
+                recommendedGuidance = item.optDouble("recommendedGuidance", 0.0).toFloat(),
             )
         }
     }

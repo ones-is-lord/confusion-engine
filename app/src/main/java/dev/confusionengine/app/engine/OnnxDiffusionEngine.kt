@@ -10,8 +10,11 @@ import android.graphics.Bitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.nio.IntBuffer
 import java.nio.LongBuffer
+import java.nio.ShortBuffer
 import java.util.Random
 import kotlin.math.roundToLong
 
@@ -25,8 +28,9 @@ import kotlin.math.roundToLong
  *   vae_encoder/model.onnx   : sample f32[1,3,H,W] in [-1,1] -> latent_sample f32[1,4,h,w]
  *                              (optional; present = reference images work)
  *
- * VERIFY against your own export: tensor names, timestep dtype (int64 vs f32)
- * and whether the VAE output needs clamping. Those are the usual mismatches.
+ * fp16 and fp32 exports both work: every tensor is built from the dtype the
+ * graph declares, and fp16 outputs are widened on the way out. Most public SD
+ * bundles are fp16, so this is the common case rather than the exception.
  */
 class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
 
@@ -38,12 +42,6 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
     private var tokenizer: ClipTokenizer? = null
     private var sessionOptions: OrtSession.SessionOptions? = null
     private val scheduler = EulerAncestralScheduler()
-
-    /**
-     * Most SD1.5 ONNX exports take an int64 timestep, but some take float32.
-     * Detect it at load time so the first run does not silently produce noise.
-     */
-    private var timestepIsFloat = false
 
     @Volatile
     override var isReady: Boolean = false
@@ -84,11 +82,6 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
             vaeEncoder = findOnnx(modelDir, "vae_encoder")?.let { file ->
                 environment.createSession(file.absolutePath, options)
             }
-            timestepIsFloat = runCatching {
-                val session = checkNotNull(unet)
-                val name = inputName(session, "timestep", "timesteps", "t")
-                (session.inputInfo[name]?.info as? TensorInfo)?.type == OnnxJavaType.FLOAT
-            }.getOrDefault(false)
             tokenizer = loadTokenizer(modelDir)
             env = environment
             isReady = true
@@ -230,7 +223,6 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
         vaeDecoder = null
         vaeEncoder = null
         tokenizer = null
-        timestepIsFloat = false
         env = null
         isReady = false
         // Close after the sessions, per the ORT lifetime rules.
@@ -245,19 +237,21 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
         ids: LongArray,
     ): FloatArray {
         val shape = longArrayOf(1, ids.size.toLong())
-        val tensor = OnnxTensor.createTensor(environment, LongBuffer.wrap(ids), shape)
+        val idName = inputName(session, "input_ids", "input_ids_int64", "tokens")
+        val tensor = idTensor(environment, ids, shape, inputType(session, idName))
         // Some exports want an attention mask alongside input_ids. Supplying it
         // when the graph declares it avoids a confusing "missing input" error.
         val extras = mutableListOf<OnnxTensor>()
         try {
             val inputs = mutableMapOf<String, OnnxTensor>()
-            inputs[inputName(session, "input_ids", "input_ids_int64", "tokens")] = tensor
+            inputs[idName] = tensor
             if ("attention_mask" in session.inputNames) {
                 val mask = LongArray(ids.size) { 1L }
-                val maskTensor = OnnxTensor.createTensor(
+                val maskTensor = idTensor(
                     environment,
-                    LongBuffer.wrap(mask),
+                    mask,
                     shape,
+                    inputType(session, "attention_mask"),
                 )
                 extras += maskTensor
                 inputs["attention_mask"] = maskTensor
@@ -283,39 +277,37 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
         latentHeight: Int,
         latentWidth: Int,
     ): FloatArray {
-        val sampleTensor = OnnxTensor.createTensor(
-            environment,
-            FloatBuffer.wrap(sample),
-            longArrayOf(1, 4, latentHeight.toLong(), latentWidth.toLong()),
+        val sampleName = inputName(session, "sample", "latent_model_input", "latents")
+        val stepName = inputName(session, "timestep", "timesteps", "t")
+        val embedName = inputName(
+            session,
+            "encoder_hidden_states",
+            "text_embeddings",
+            "encoder_hidden_states.1",
         )
-        val timestepTensor = if (timestepIsFloat) {
-            OnnxTensor.createTensor(
-                environment,
-                FloatBuffer.wrap(floatArrayOf(timestep)),
-                longArrayOf(1),
-            )
-        } else {
-            OnnxTensor.createTensor(
-                environment,
-                LongBuffer.wrap(longArrayOf(timestep.roundToLong())),
-                longArrayOf(1),
-            )
-        }
-        val embeddingTensor = OnnxTensor.createTensor(
+        val sampleTensor = floatTensor(
             environment,
-            FloatBuffer.wrap(textEmbedding),
+            sample,
+            longArrayOf(1, 4, latentHeight.toLong(), latentWidth.toLong()),
+            inputType(session, sampleName),
+        )
+        val stepType = inputType(session, stepName)
+        val timestepTensor = when (stepType) {
+            OnnxJavaType.INT64, OnnxJavaType.INT32 ->
+                idTensor(environment, longArrayOf(timestep.roundToLong()), longArrayOf(1), stepType)
+            else -> floatTensor(environment, floatArrayOf(timestep), longArrayOf(1), stepType)
+        }
+        val embeddingTensor = floatTensor(
+            environment,
+            textEmbedding,
             longArrayOf(1, 77, 768),
+            inputType(session, embedName),
         )
         try {
             val inputs = mapOf(
-                inputName(session, "sample", "latent_model_input", "latents") to sampleTensor,
-                inputName(session, "timestep", "timesteps", "t") to timestepTensor,
-                inputName(
-                    session,
-                    "encoder_hidden_states",
-                    "text_embeddings",
-                    "encoder_hidden_states.1",
-                ) to embeddingTensor,
+                sampleName to sampleTensor,
+                stepName to timestepTensor,
+                embedName to embeddingTensor,
             )
             val result = session.run(inputs)
             try {
@@ -370,13 +362,15 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
             data[2 * plane + i] = ((pixel and 0xFF) / 127.5f) - 1f
         }
 
-        val tensor = OnnxTensor.createTensor(
+        val name = inputName(session, "sample", "pixel_values", "input")
+        val tensor = floatTensor(
             environment,
-            FloatBuffer.wrap(data),
+            data,
             longArrayOf(1, 3, height.toLong(), width.toLong()),
+            inputType(session, name),
         )
         try {
-            val result = session.run(mapOf(inputName(session, "sample", "pixel_values", "input") to tensor))
+            val result = session.run(mapOf(name to tensor))
             try {
                 val raw = readFloats(firstTensor(result))
                 val expected4 = 4 * (width / 8) * (height / 8)
@@ -409,15 +403,15 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
         height: Int,
     ): Bitmap {
         val scaled = FloatArray(latents.size) { latents[it] / EngineDefaults.VAE_SCALE }
-        val tensor = OnnxTensor.createTensor(
+        val name = inputName(session, "latent_sample", "latents", "sample")
+        val tensor = floatTensor(
             environment,
-            FloatBuffer.wrap(scaled),
+            scaled,
             longArrayOf(1, 4, (height / 8).toLong(), (width / 8).toLong()),
+            inputType(session, name),
         )
         try {
-            val result = session.run(
-                mapOf(inputName(session, "latent_sample", "latents", "sample") to tensor),
-            )
+            val result = session.run(mapOf(name to tensor))
             try {
                 val raw = readFloats(firstTensor(result))
                 val expected = 3 * width * height
@@ -448,11 +442,112 @@ class OnnxDiffusionEngine(private val context: Context) : DiffusionEngine {
         result.iterator().next().value as OnnxTensor
 
     private fun readFloats(tensor: OnnxTensor): FloatArray {
-        val buffer = tensor.floatBuffer
-        buffer.rewind()
-        val out = FloatArray(buffer.remaining())
-        buffer.get(out)
-        return out
+        val type = tensor.info.type
+        if (type == OnnxJavaType.FLOAT) {
+            val buffer = tensor.floatBuffer
+            buffer.rewind()
+            return FloatArray(buffer.remaining()).also { buffer.get(it) }
+        }
+        if (type == OnnxJavaType.FLOAT16) {
+            val shorts = tensor.byteBuffer.duplicate()
+                .order(ByteOrder.nativeOrder())
+                .asShortBuffer()
+            return FloatArray(shorts.remaining()) { halfBitsToFloat(shorts.get(it)) }
+        }
+        error("Unsupported output tensor type $type")
+    }
+
+    private fun inputType(session: OrtSession, name: String): OnnxJavaType =
+        (session.inputInfo[name]?.info as? TensorInfo)?.type ?: OnnxJavaType.FLOAT
+
+    private fun floatTensor(
+        environment: OrtEnvironment,
+        values: FloatArray,
+        shape: LongArray,
+        type: OnnxJavaType,
+    ): OnnxTensor = when (type) {
+        OnnxJavaType.FLOAT -> OnnxTensor.createTensor(environment, FloatBuffer.wrap(values), shape)
+        OnnxJavaType.FLOAT16 -> OnnxTensor.createTensor(environment, halfBuffer(values), shape)
+        else -> error("Unsupported float input type $type")
+    }
+
+    private fun idTensor(
+        environment: OrtEnvironment,
+        ids: LongArray,
+        shape: LongArray,
+        type: OnnxJavaType,
+    ): OnnxTensor = when (type) {
+        OnnxJavaType.INT64 -> OnnxTensor.createTensor(environment, LongBuffer.wrap(ids), shape)
+        OnnxJavaType.INT32 -> OnnxTensor.createTensor(
+            environment,
+            IntBuffer.wrap(IntArray(ids.size) { ids[it].toInt() }),
+            shape,
+        )
+        OnnxJavaType.FLOAT -> floatTensor(
+            environment,
+            FloatArray(ids.size) { ids[it].toFloat() },
+            shape,
+            type,
+        )
+        OnnxJavaType.FLOAT16 -> OnnxTensor.createTensor(
+            environment,
+            halfBuffer(FloatArray(ids.size) { ids[it].toFloat() }),
+            shape,
+        )
+        else -> error("Unsupported integer input type $type")
+    }
+
+    private fun halfBuffer(values: FloatArray): ShortBuffer =
+        ShortBuffer.wrap(ShortArray(values.size) { floatToHalfBits(values[it]) })
+
+    /** IEEE half conversions; Android has no stdlib helper below API 33. */
+    private fun floatToHalfBits(value: Float): Short {
+        val bits = java.lang.Float.floatToRawIntBits(value)
+        val sign = (bits ushr 16) and 0x8000
+        val exponent = (bits ushr 23) and 0xFF
+        var mantissa = bits and 0x7FFFFF
+        if (exponent == 0xFF) {
+            return (sign or 0x7C00 or (if (mantissa != 0) 0x200 else 0)).toShort()
+        }
+        var halfExponent = exponent - 127 + 15
+        if (halfExponent >= 0x1F) return (sign or 0x7C00).toShort()
+        if (halfExponent <= 0) {
+            if (halfExponent < -10) return sign.toShort()
+            mantissa = (mantissa or 0x800000) ushr (1 - halfExponent)
+            return (sign or ((mantissa + 0x1000) ushr 13)).toShort()
+        }
+        mantissa += 0x1000
+        if (mantissa and 0x800000 != 0) {
+            mantissa = 0
+            halfExponent += 1
+            if (halfExponent >= 0x1F) return (sign or 0x7C00).toShort()
+        }
+        return (sign or (halfExponent shl 10) or (mantissa ushr 13)).toShort()
+    }
+
+    private fun halfBitsToFloat(half: Short): Float {
+        val bits = half.toInt() and 0xFFFF
+        val sign = (bits and 0x8000) shl 16
+        val exponent = (bits ushr 10) and 0x1F
+        var mantissa = bits and 0x3FF
+        if (exponent == 0) {
+            if (mantissa == 0) return java.lang.Float.intBitsToFloat(sign)
+            var shift = 0
+            while (mantissa and 0x400 == 0) {
+                mantissa = mantissa shl 1
+                shift += 1
+            }
+            mantissa = mantissa and 0x3FF
+            return java.lang.Float.intBitsToFloat(
+                sign or ((127 - 15 - shift) shl 23) or (mantissa shl 13),
+            )
+        }
+        if (exponent == 0x1F) {
+            return java.lang.Float.intBitsToFloat(sign or 0x7F800000 or (mantissa shl 13))
+        }
+        return java.lang.Float.intBitsToFloat(
+            sign or ((exponent - 15 + 127) shl 23) or (mantissa shl 13),
+        )
     }
 
     private fun toBitmap(data: FloatArray, width: Int, height: Int): Bitmap {

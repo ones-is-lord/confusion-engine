@@ -33,6 +33,8 @@ data class StoredModel(
     val nsfw: Boolean,
     val triggerWords: List<String>,
     val hasVaeEncoder: Boolean = false,
+    val recommendedSteps: Int = 0,
+    val recommendedGuidance: Float = 0f,
 ) {
     val runnableLocally: Boolean get() = format == ModelFormat.ONNX_BUNDLE
     val note: String
@@ -181,30 +183,98 @@ class ModelStore(private val context: Context) {
         source: String,
         nsfw: Boolean,
         triggerWords: List<String> = emptyList(),
+        recommendedSteps: Int = 0,
+        recommendedGuidance: Float = 0f,
     ): Result<StoredModel> = withContext(Dispatchers.IO) {
         runCatching {
-            val targetId = uniqueId(id)
-            val staging = File(root, "$targetId.staging")
+            val staging = File(root, "unzip.staging")
             staging.deleteRecursively()
             staging.mkdirs()
-            val dir = File(root, targetId)
-            var installed = false
             try {
                 unzip(zipFile, staging)
-                val bundle = findBundleRoot(staging)
-                dir.mkdirs()
-                bundle.listFiles()?.forEach { moveInto(it, dir) }
-                writeMeta(dir, name, ModelKind.CHECKPOINT, baseModel, source, nsfw, triggerWords)
-                val model = read(dir) ?: error("Installed bundle has no model files")
-                if (!model.runnableLocally) {
-                    error("The zip is missing text_encoder/, unet/ or vae_decoder/ ONNX graphs")
-                }
-                installed = true
-                model
+                finalize(
+                    source = findBundleRoot(staging),
+                    id = id,
+                    name = name,
+                    baseModel = baseModel,
+                    origin = source,
+                    nsfw = nsfw,
+                    triggerWords = triggerWords,
+                    recommendedSteps = recommendedSteps,
+                    recommendedGuidance = recommendedGuidance,
+                )
             } finally {
                 staging.deleteRecursively()
-                if (!installed) dir.deleteRecursively()
             }
+        }
+    }
+
+    /**
+     * Installs a bundle that has already been unpacked on disk, one file at a
+     * time. Used by the catalog's multi-file download, where a single zip never
+     * exists.
+     */
+    suspend fun installDirectory(
+        sourceDir: File,
+        id: String,
+        name: String,
+        baseModel: String,
+        source: String,
+        nsfw: Boolean,
+        triggerWords: List<String> = emptyList(),
+        recommendedSteps: Int = 0,
+        recommendedGuidance: Float = 0f,
+    ): Result<StoredModel> = withContext(Dispatchers.IO) {
+        runCatching {
+            finalize(
+                source = findBundleRoot(sourceDir),
+                id = id,
+                name = name,
+                baseModel = baseModel,
+                origin = source,
+                nsfw = nsfw,
+                triggerWords = triggerWords,
+                recommendedSteps = recommendedSteps,
+                recommendedGuidance = recommendedGuidance,
+            )
+        }
+    }
+
+    private fun finalize(
+        source: File,
+        id: String,
+        name: String,
+        baseModel: String,
+        origin: String,
+        nsfw: Boolean,
+        triggerWords: List<String>,
+        recommendedSteps: Int,
+        recommendedGuidance: Float,
+    ): StoredModel {
+        val dir = File(root, uniqueId(id))
+        dir.mkdirs()
+        var installed = false
+        try {
+            source.listFiles()?.forEach { moveInto(it, dir) }
+            writeMeta(
+                dir,
+                name,
+                ModelKind.CHECKPOINT,
+                baseModel,
+                origin,
+                nsfw,
+                triggerWords,
+                recommendedSteps,
+                recommendedGuidance,
+            )
+            val model = read(dir) ?: error("Installed bundle has no model files")
+            if (!model.runnableLocally) {
+                error("The bundle is missing text_encoder/, unet/ or vae_decoder/ ONNX graphs")
+            }
+            installed = true
+            return model
+        } finally {
+            if (!installed) dir.deleteRecursively()
         }
     }
 
@@ -309,6 +379,8 @@ class ModelStore(private val context: Context) {
             nsfw = meta?.optBoolean("nsfw") ?: false,
             triggerWords = triggers,
             hasVaeEncoder = graph(dir, "vae_encoder") != null,
+            recommendedSteps = meta?.optInt("recommendedSteps") ?: 0,
+            recommendedGuidance = (meta?.optDouble("recommendedGuidance") ?: 0.0).toFloat(),
         )
     }
 
@@ -320,6 +392,8 @@ class ModelStore(private val context: Context) {
         source: String,
         nsfw: Boolean,
         triggerWords: List<String>,
+        recommendedSteps: Int = 0,
+        recommendedGuidance: Float = 0f,
     ) {
         val json = JSONObject().apply {
             put("id", dir.name)
@@ -329,6 +403,8 @@ class ModelStore(private val context: Context) {
             put("source", source)
             put("nsfw", nsfw)
             put("triggerWords", JSONArray(triggerWords))
+            if (recommendedSteps > 0) put("recommendedSteps", recommendedSteps)
+            if (recommendedGuidance > 0f) put("recommendedGuidance", recommendedGuidance.toDouble())
         }
         File(dir, "confusionengine.json").writeText(json.toString(2))
     }
