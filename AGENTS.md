@@ -5,7 +5,11 @@ Read this guide first, then use `README.md` for product and build details,
 changing model or distribution guidance. Keep those documents consistent when
 project status or decisions change. See
 `docs/OUTPUT_SAFETY_RESEARCH.md` for the initial classifier review and
-`docs/DEVICE_SMOKE_TEST.md` for manual Android verification.
+`docs/DEVICE_SMOKE_TEST.md` for manual Android verification. Installation and
+engine setup live in `docs/INSTALL.md`, bundle export in `docs/MODELS.md`,
+build/signing/release in `docs/BUILD.md`, the content policy in
+`docs/SAFETY.md`, and the brand mapping in `docs/ASSET_INTEGRATION.md`. Keep
+`README.md` a short hub that links to those pages instead of growing it.
 
 ## Project snapshot
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.inkforge.app.BuildConfig
 import dev.inkforge.app.settings.EngineChoice
 
 @Composable
@@ -235,7 +236,10 @@ fun SettingsPane(
 
         SectionLabel("About")
         Panel {
-            Text("InkForge 0.1", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Confusion Engine ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Text(
                 "Source: GPL-3.0-or-later. Model weights keep their own licenses; the app never bundles " +
                     "weights. SD1.5-class OpenRAIL-M models permit adult content but carry use restrictions, " +

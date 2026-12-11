@@ -123,6 +123,15 @@ conventions.
   - Verified by build, unit tests, and resource inspection. On-device visual
     check still belongs to the P0 smoke test below.
 
+## P1 — Distribution
+
+- [x] Publish a sideloadable pre-release APK from CI.
+  - `Release` workflow builds `assembleRelease` on a `v*` tag and attaches
+    `confusion-engine-<version>-arm64.apk`. `v0.1.0-test.2` is the current
+    build; bump `versionCode` for every release or Android refuses the update.
+- [x] Split the documentation into a short README hub plus task pages
+  (`docs/INSTALL.md`, `MODELS.md`, `BUILD.md`, `SAFETY.md`).
+
 ## P2 — Follow-on generation capabilities
 
 - [ ] Decide the local LoRA format and workflow (desktop merge or a supported

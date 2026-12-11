@@ -11,8 +11,8 @@ android {
         applicationId = "dev.inkforge.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.0-test.2"
 
         // Phone-class arm64 only. x86 is only useful for the emulator.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -45,7 +45,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 
     compileOptions {
