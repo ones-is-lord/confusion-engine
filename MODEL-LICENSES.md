@@ -47,7 +47,11 @@ terms, you may not use the model to:
 
 Those restrictions line up with the app's own safety rules, so they are not an
 obstacle to an adult app — they are the reason the app blocks minors and named
-real people.
+real people in prompts. These license terms are use obligations, not technical
+output screening. Check the exact license for each model; do not assume every
+checkpoint has the same restrictions. The app also permits fictional violence,
+but model-specific terms may impose different limits. This guide does not
+establish a universal "no excessive/gratuitous violence" clause.
 
 If you host model downloads yourself, include the model's license text and the
 use restrictions in the download flow. If users install weights themselves, the

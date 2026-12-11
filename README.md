@@ -12,9 +12,9 @@ Design goals, in order:
 
 1. **Runs on a phone.** One small model, one sampler, fixed resolutions.
 2. **Locked look.** Illustration / anime / manga / American comic only.
-3. **Local safety layer.** Prompt-side checks block minors and blacklisted
-   real-person references. Output-side checks for blacklisted subjects remain
-   a gap.
+3. **Policy guardrails.** Prompt-side checks reject known minor/child-coded and
+   blacklisted real-person references. The selected model's license sets
+   separate use restrictions; generated images are not scanned by the app.
 4. **No surprises before Generate.** The hardware scan shows time, size, RAM,
    storage and quality up front.
 
@@ -124,8 +124,8 @@ with an explanation rather than producing a misleading result.
 
 A reference image is not inspected. Use only your own adult photo or a
 fictional character; never a minor or another real person. The UI repeats this
-when an image is loaded, but it remains an honour-system limit until
-blacklisted-subject output checks are implemented and validated.
+when an image is loaded, but the app does not technically inspect or enforce
+that policy for reference or generated images.
 
 ### Output
 
@@ -289,14 +289,13 @@ Two independent concerns, both required:
    references (direct terms, leetspeak, numeric ages < 18, spelled-out ages)
    and named real people (`photo of a person`, celebrity blocklist). In adult
    mode it appends child-exclusion negatives to every generation.
-2. **Output-side checks for blacklisted subjects are still missing.** The app
-   intentionally permits adult NSFW content and fictional violence. Do not use
-   a generic NSFW or violence classifier as a blocking gate: that would reject
-   allowed output without reliably detecting the subjects this app prohibits.
-   The next safety work is to assess targeted checks for underage/child-coded
-   subjects and blacklisted real-person references, especially in stylized
-   art. Until those checks are implemented and validated, the prompt guard is
-   not an output-safety guarantee. The initial candidate review is in
+2. **Generated images are not scanned by the app.** The product permits adult
+   NSFW content and fictional violence. The intended guardrails are prompt-side
+   checks plus the selected model's license and use restrictions; those terms
+   are obligations, not runtime enforcement. The prompt guard is best-effort,
+   and does not guarantee what a model will produce. Do not use a generic NSFW
+   or violence classifier as a blocking gate. The optional initial classifier
+   review is in
    [`docs/OUTPUT_SAFETY_RESEARCH.md`](docs/OUTPUT_SAFETY_RESEARCH.md).
 
 Known limits, stated plainly:
@@ -361,5 +360,4 @@ app/src/test/                  PromptGuard unit tests
 ## Roadmap
 
 The prioritized, acceptance-based roadmap lives in [`TODO.md`](TODO.md).
-Output-side checks for blacklisted subjects are a release blocker; local ONNX
-generation also remains unverified against a real model export.
+Local ONNX generation remains unverified against a real model export.

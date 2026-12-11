@@ -1,8 +1,8 @@
 # Android device smoke test
 
 Use this checklist after `:app:assembleDebug` passes. It checks basic app
-behavior on real Android hardware; it does not replace unit tests, ONNX
-validation, or the required blacklisted-subject output checks.
+behavior on real Android hardware; it does not replace unit tests or ONNX
+validation. Generated images are not scanned by the app.
 
 ## Test setup
 

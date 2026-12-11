@@ -68,12 +68,14 @@ for manual device coverage.
   model formats, missing ONNX components, or remote API errors into silent
   success or mock output.
 - Keep prompt-side checks applied to all prompt tiers and the final composed
-  prompt. Output-side checks for blacklisted subjects are not implemented and
-  remain a release blocker.
+  prompt. The current product policy relies on these checks and the selected
+  model's use restrictions; output classifiers are optional research, not a
+  release blocker.
 - The product permits adult NSFW content and fictional violence. Do not add a
   generic NSFW or violence classifier as a hard rejection gate; focus safety
   work on the prohibited subjects defined by the prompt guard and model
-  licenses.
+  licenses. License terms are not runtime enforcement, and each model's terms
+  must be checked separately.
 - Reference images are not currently inspected. Do not describe prompt checks
   or user warnings as an output guarantee.
 - Model and LoRA weights, API keys, and generated/user images do not belong in

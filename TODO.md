@@ -20,31 +20,32 @@ conventions.
     a mock image is generated, and save/settings/model import flows do not
     crash.
 
-## P0 — Release blocker: blacklisted-subject output checks
+## P1 — Keep policy and model terms aligned
 
-- [ ] Document the exact output policy before selecting a classifier. Adult
-  NSFW content and fictional violence are allowed; current prompt-side
-  restrictions cover minors/child-coded subjects and blacklisted real-person
-  references. Clarify how the allowed "own adult photo" reference-image case
-  interacts with any output checks.
-- [ ] Research targeted output checks for the prohibited subjects, including
-  their accuracy on anime/manga art, Android runtime cost, and separate code
-  and model-weight licenses. A generic NSFW or violence score is not a suitable
-  hard-block signal because those content types are intentionally allowed.
-  See [`docs/OUTPUT_SAFETY_RESEARCH.md`](docs/OUTPUT_SAFETY_RESEARCH.md) for the
-  initial candidate review.
-- [ ] Choose the enforcement boundary and error behavior for local and remote
-  engines. Do not silently skip a required check or claim a category is
-  reliably blocked without validation.
-- [ ] Add tests showing that allowed adult/fictional-violence categories are
-  not blanket-blocked, prohibited categories follow the chosen policy, and
-  classifier errors are explicit.
-- [ ] Document selected model versions, evaluation limits, and user-facing
-  behavior in `README.md`.
-  - **Done when:** checks target only the agreed blacklisted subject matter,
-    allowed content remains supported, and behavior is tested before
-    distribution. If reliable output checks are unavailable, keep the release
-    blocker visible rather than overstating protection.
+- [ ] Verify the exact license and use restrictions for each model users can
+  install or configure. Record the source text; do not assume one model's
+  terms apply to another.
+- [ ] Confirm whether the selected model's license actually contains the
+  remembered restriction on excessive/gratuitous violence. The current
+  `MODEL-LICENSES.md` does not establish that as a general term.
+- [ ] Keep prompt-side checks aligned with the documented blacklist. Adult
+  NSFW content and fictional violence are allowed by the app policy, subject
+  to the selected model's own terms.
+- [ ] Keep disclosures accurate: licenses create use obligations but do not
+  inspect or technically block generated output. The prompt guard is
+  best-effort and reference images are not inspected.
+
+## P2 — Optional output-classifier research
+
+- [ ] Revisit targeted output checks only if product requirements or available
+  models change. Do not treat this as a distribution blocker under the current
+  policy.
+- [ ] If revisited, assess blacklisted-subject coverage on stylized art,
+  licensing, runtime cost, and false positives on permitted adult content and
+  fictional violence. Generic NSFW/violence scores are not suitable hard
+  blocks.
+  See [`docs/OUTPUT_SAFETY_RESEARCH.md`](docs/OUTPUT_SAFETY_RESEARCH.md) for
+  the initial candidate review.
 
 ## P1 — Verify on-device generation
 
@@ -98,8 +99,8 @@ conventions.
 
 - The ONNX pipeline, CLIP tokenizer, and local img2img path need verification
   against real model assets.
-- Output-side checks for blacklisted subjects are missing and block
-  distribution; adult NSFW and fictional violence remain allowed.
+- Generated images are not scanned by the app. Its prompt guard is best-effort;
+  selected model terms remain separate use obligations.
 - Brand artwork and custom font files have not been supplied.
 - The application package retains the historical InkForge name.
 - Never commit model weights, secrets, or generated images. Check

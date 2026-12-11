@@ -9,9 +9,10 @@ prompt-side checks focus on minors/child-coded subjects and real-person
 references; reference images are not inspected. See `README.md` and the
 blocklists under `app/src/main/assets/safety/` for the current behavior.
 
-The review below is preliminary, not a classifier selection or a claim that
-outputs are safe. Model terms can impose additional restrictions; check the
-specific model license as described in `MODEL-LICENSES.md`.
+The review below is optional research, not a classifier selection, release
+blocker, or claim that outputs are scanned or guaranteed safe. Model terms can
+impose additional restrictions; check the specific model license as described
+in `MODEL-LICENSES.md`.
 
 ## Candidates checked
 
@@ -37,7 +38,9 @@ and [NudeNet repository license](https://github.com/notAI-tech/NudeNet/blob/v3/L
 - Evaluate any proposed classifier on appropriately licensed, representative
   stylized and non-stylized data. Measure false positives on allowed adult
   content and fictional violence as well as misses on the prohibited classes.
-- If no candidate meets the policy and accuracy bar, keep output screening
-  explicitly unresolved and do not claim the app enforces those restrictions
-  on generated images. Respect each selected image model's separate license
-  and use policy.
+- No output classifier is required under the current product decision. Do not
+  claim that the app technically enforces license terms on generated images.
+- If requirements change, evaluate targeted approaches against the current
+  blacklist and permitted adult/fictional-violence use before considering
+  integration. Respect each selected image model's separate license and use
+  policy.
