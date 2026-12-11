@@ -1,13 +1,22 @@
 package dev.inkforge.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import dev.inkforge.app.R
 
 /** First-run introduction. Skippable, shown once per install. */
 @Composable
@@ -16,11 +25,24 @@ fun OnboardingDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("GENERATE. EXPLORE. GET LOST.") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Confusion Engine makes illustration on your phone, with no web wrapper.",
-                    style = MaterialTheme.typography.bodySmall,
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Image(
+                    painter = painterResource(R.drawable.wordmark),
+                    contentDescription = "Confusion Engine",
+                    modifier = Modifier.fillMaxWidth().height(112.dp),
+                    alignment = Alignment.Center,
+                    contentScale = ContentScale.Fit,
                 )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OnixMascot(mood = OnixMood.IDLE, size = 64.dp, decorative = true)
+                    Text(
+                        "Confusion Engine makes illustration on your phone, with no web wrapper.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 Text(
                     "Pick an engine in Settings: on-device ONNX, your own A1111/Forge server, " +
                         "or an OpenAI-compatible API with your own key.",

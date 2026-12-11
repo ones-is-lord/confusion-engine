@@ -37,6 +37,7 @@ import dev.inkforge.app.settings.AppSettings
 import dev.inkforge.app.settings.EngineChoice
 import dev.inkforge.app.style.StylePresets
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,6 +128,8 @@ data class UiState(
 
     // Runtime
     val isGenerating: Boolean = false,
+    /** Briefly true after a finished run so the mascot can react, then cleared. */
+    val celebrate: Boolean = false,
     val progress: Float = 0f,
     val status: String = "",
     val warnings: List<String> = emptyList(),
@@ -961,6 +964,7 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
         _state.update {
             it.copy(
                 isGenerating = true,
+                celebrate = false,
                 progress = 0f,
                 error = null,
                 warnings = warnings.distinct(),
@@ -1100,6 +1104,7 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
                 _state.update {
                     it.copy(
                         isGenerating = false,
+                        celebrate = true,
                         progress = 1f,
                         status = buildString {
                             append("Done · $count image")
@@ -1110,8 +1115,12 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
                         warnings = it.warnings + liveWarnings.distinct(),
                     )
                 }
+                viewModelScope.launch {
+                    delay(2_500)
+                    _state.update { it.copy(celebrate = false) }
+                }
             } catch (cancelled: CancellationException) {
-                _state.update { it.copy(isGenerating = false, status = "Cancelled.") }
+                _state.update { it.copy(isGenerating = false, celebrate = false, status = "Cancelled.") }
             } catch (error: Throwable) {
                 fail(error.message ?: "Generation failed.")
             } finally {

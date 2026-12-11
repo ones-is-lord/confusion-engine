@@ -110,14 +110,20 @@ fun GalleryPane(state: UiState, viewModel: InkForgeViewModel) {
                 contentAlignment = Alignment.Center,
             ) { CircularProgressIndicator() }
 
-            state.gallery.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Nothing here yet.", style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    "Generated images are saved to Pictures/InkForge when auto-save is on, " +
-                        "or with the Save button on a result.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            state.gallery.isEmpty() -> Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                OnixMascot(mood = OnixMood.CURIOUS, size = 88.dp, decorative = true)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nothing here yet.", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Generated images are saved to Pictures/InkForge when auto-save is on, " +
+                            "or with the Save button on a result.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             else -> LazyVerticalGrid(

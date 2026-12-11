@@ -15,3 +15,9 @@ local.properties
 *.pth
 /models/
 /outputs/
+
+# Input art packet (source boards, not runtime assets)
+Confusion_Engine_Android_Compact_Packet.zip
+ASSET_MANIFEST.md
+OPENHANDS_IMPLEMENTATION_PROMPT.md
+OPENHANDS_README.md

@@ -38,6 +38,7 @@ Design goals, in order:
 | Gallery (grid, viewer, share, delete, regenerate) | working; regenerate needs API 29+ sidecar match |
 | Explore (styles, prompt starters, categories) | working |
 | Bottom navigation + first-run onboarding | working |
+| Brand pass: Onix mascot, adaptive launcher icon, Compose swirl, vector nav glyphs | working |
 | Mock renderer | working; lets you exercise the whole app with no weights |
 
 `MockDiffusionEngine` is used when no runnable ONNX bundle is installed and no
@@ -159,8 +160,30 @@ steps and CFG from a sidecar index written at save time. Explore has style
 cards, prompt starters and a category list. A skippable onboarding dialog
 shows once on first launch.
 
-Remaining brand assets (pixelated rainbow question mark, black cat mascot,
-anime girl, display fonts) are still to be added as image/font resources.
+### Brand and visual identity
+
+**Onix**, the black cat with rainbow spiral eyes and a pixel-question-mark collar
+charm, is the app's guide. Onix appears only where the app has something to say:
+idle before the first run, thinking during generation, briefly excited when a
+run finishes, concerned on errors, curious when the gallery is empty, and on the
+first-run dialog. Mascot art is never placed over the artist's own results.
+
+- The launcher icon is a proper adaptive icon: a feathered circular crop of the
+  Onix art inside the 66% safe zone over a radial-gradient background, plus a
+  round-icon variant and a legacy raster fallback.
+- The rainbow vortex is drawn with Compose Canvas segments, not a bitmap. It
+  rotates slowly at low alpha behind the Create screen and speeds up slightly
+  while a run is in progress. With Android's "Remove animations" setting on it
+  renders a single static frame.
+- The pixel question mark is Explore's mark and nothing else; the heading text
+  carries the meaning for screen readers.
+- Bottom-bar glyphs are vector drawables redrawn from the packet's glyph atlas
+  and tinted per destination (pencil magenta, image cyan, search yellow, gear
+  violet).
+
+Design tokens live in `ui/Theme.kt`; the asset audit, cropping rules, and
+state-to-expression mapping are in
+[`docs/ASSET_INTEGRATION.md`](docs/ASSET_INTEGRATION.md).
 
 ---
 

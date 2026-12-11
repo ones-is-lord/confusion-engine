@@ -108,14 +108,20 @@ conventions.
     (categories are labelled as prompt hints, not filters).
 - [x] Add skippable onboarding for the app workflow.
   - One dialog on first launch, stored in `AppSettings.onboardingDone`.
-- [ ] Add licensed brand assets (rainbow question mark, black cat, anime girl,
-  display/body fonts) and wire them into launcher, header, loading, onboarding,
-  empty, and error states.
-- [ ] Add mascot states and generation/completion/error micro-interactions.
+- [x] Add the supplied brand assets (Onix mascot, wordmark, pixel question
+  mark, swirl) and wire them into the launcher, onboarding, loading, empty, and
+  error states. Anime girl art is Confusion Studio property and is excluded.
+  - Adaptive launcher icon, eight expression crops, wordmark, question mark,
+    and four vector nav glyphs; mapping in `docs/ASSET_INTEGRATION.md`.
+- [x] Add mascot states and generation/completion/error micro-interactions.
   Keep motion optional/respectful of reduced-motion settings.
+  - Onix moods are state-driven and static; the swirl is Compose Canvas with a
+    static fallback when `ANIMATOR_DURATION_SCALE` is 0.
   - **Done when:** navigation and core Gallery/Explore flows work, onboarding
     can be skipped, and empty/loading/error states and supplied assets match
     the documented visual system.
+  - Verified by build, unit tests, and resource inspection. On-device visual
+    check still belongs to the P0 smoke test below.
 
 ## P2 — Follow-on generation capabilities
 
@@ -139,7 +145,9 @@ conventions.
   against real model assets.
 - Generated images are not scanned by the app. Its prompt guard is best-effort;
   selected model terms remain separate use obligations.
-- Brand artwork and custom font files have not been supplied.
+- Brand artwork is integrated from the supplied packet; no custom display font
+  has been supplied, so the wordmark is an image and the UI uses the platform
+  type scale.
 - The application package retains the historical InkForge name.
 - Never commit model weights, secrets, or generated images. Check
   `MODEL-LICENSES.md` for model-specific requirements.

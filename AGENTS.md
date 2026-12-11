@@ -39,6 +39,31 @@ SDK 34, and GitHub Actions passes the same command on push and pull request.
 Runs pushed by an unauthenticated actor are held at `action_required` until a
 maintainer approves them; push from an account with repository access instead.
 
+## Brand and assets
+
+Onix, a black cat with rainbow spiral eyes and a pixel-question-mark collar
+charm, is the app mascot. The approved name is Onix; one source sheet is
+labelled "MISO" and that label is not used anywhere. Confusion Studio's anime
+girl character is deliberately absent from this app: do not import Studio art.
+
+Rules that keep the visual system coherent:
+
+- The packet boards in `Confusion_Engine_Android_Compact_Packet.zip` are
+  reference art, never runtime assets. Only cropped, feathered, downscaled
+  derivatives live in `res/`. See `docs/ASSET_INTEGRATION.md` for the mapping.
+- Small functional glyphs are vectors (`res/drawable/ic_nav_*.xml`), not raster
+  crops. Keep 48dp touch targets and let the label or `contentDescription`
+  carry the name.
+- The swirl is Compose Canvas code in `ui/RainbowSpiral.kt`. Keep it at low
+  alpha behind content, keep the static fallback for reduced motion
+  (`rememberReducedMotion`), and never put it over the user's result image.
+- Mascot states are state-driven and static: `OnixMood` in `ui/Onix.kt` maps to
+  idle, thinking, excited (brief), confused, error. No idle animation loops.
+- The launcher icon is adaptive (`mipmap-anydpi-v26` + a 108dp foreground with
+  the face inside the safe zone). Do not bake a rounded-square frame back in.
+- The pixel question mark means Explore only. Help and other actions get text
+  labels instead of another question mark.
+
 ## Code map
 
 - `app/src/main/java/dev/inkforge/app/ui/`: Compose screens and

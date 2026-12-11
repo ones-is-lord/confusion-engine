@@ -24,12 +24,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,16 +52,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.inkforge.app.R
 import dev.inkforge.app.settings.EngineChoice
 import dev.inkforge.app.style.StylePresets
 import kotlin.math.roundToInt
@@ -115,7 +114,17 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                     NavigationBarItem(
                         selected = state.screen == screen,
                         onClick = { viewModel.selectScreen(screen) },
-                        icon = { Icon(screenIcon(screen), contentDescription = screen.label) },
+                        icon = {
+                            Icon(
+                                painter = painterResource(screenIcon(screen)),
+                                contentDescription = null,
+                                tint = if (state.screen == screen) {
+                                    screenAccent(screen)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        },
                         label = { Text(screen.label) },
                     )
                 }
@@ -249,299 +258,315 @@ private fun GeneratePane(
     }
     var showAdvanced by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        PlanPanel(state, viewModel)
-        ResultPanel(state, viewModel)
+    Box(modifier = Modifier.fillMaxSize()) {
+    // Background accent only: the user's art stays the focus.
+    RainbowSwirl(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        periodMillis = 90_000,
+        strokeWidth = 8.dp,
+        alpha = 0.07f,
+        arms = 5,
+    )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            PlanPanel(state, viewModel)
+            ResultPanel(state, viewModel)
 
-        // Surface a reference/engine mismatch before the user hits Generate.
-        val refSupported = when (state.resolvedEngine) {
-            EngineChoice.CLOUD -> false
-            EngineChoice.A1111 -> true
-            else -> state.activeModel?.hasVaeEncoder == true
-        }
-        if (state.reference != null && !refSupported) {
-            Text(
-                "This engine cannot use a reference image. Switch to A1111 or install a bundle with vae_encoder/.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-
-        if (state.isGenerating) {
-            RainbowSpiral(visible = true)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // Surface a reference/engine mismatch before the user hits Generate.
+            val refSupported = when (state.resolvedEngine) {
+                EngineChoice.CLOUD -> false
+                EngineChoice.A1111 -> true
+                else -> state.activeModel?.hasVaeEncoder == true
+            }
+            if (state.reference != null && !refSupported) {
                 Text(
-                    state.status,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = viewModel::cancelGeneration) { Text("Cancel") }
-            }
-        } else if (state.status.isNotBlank()) {
-            Text(
-                state.status,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        state.error?.let {
-            Panel {
-                Text("Stop", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        if (state.warnings.isNotEmpty()) {
-            Text(
-                state.warnings.joinToString(" "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.secondary,
-            )
-        }
-
-        state.download?.let { download ->
-            Panel {
-                Text(download.label, style = MaterialTheme.typography.bodyMedium)
-                LinearProgressIndicator(
-                    progress = download.progress,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        if (!state.isGenerating) {
-            SectionLabel("Prompts")
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "~${state.tokens} / 75 CLIP tokens",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (state.truncated) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = viewModel::loadExample) { Text("Load example") }
-            }
-            if (state.truncated) {
-                Text(
-                    "Long prompts are trimmed from the end. Put the most important detail in “This image”.",
+                    "This engine cannot use a reference image. Switch to A1111 or install a bundle with vae_encoder/.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
 
-            OutlinedTextField(
-                value = state.systemPrompt,
-                onValueChange = viewModel::setSystemPrompt,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("System · who the artist is") },
-                placeholder = { Text("A 1960s American comic book artist, bold ink, cel shading") },
-                minLines = 2,
-            )
-            OutlinedTextField(
-                value = state.sessionPrompt,
-                onValueChange = viewModel::setSessionPrompt,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Session · story, cast, continuity") },
-                placeholder = { Text("The hero Big Pickle defends Open City from the Evil Delicatessen") },
-                minLines = 3,
-            )
-            OutlinedTextField(
-                value = state.primaryPrompt,
-                onValueChange = viewModel::setPrimaryPrompt,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("This image") },
-                placeholder = { Text("Big Pickle leaps between rooftops at sunset, blimp behind him") },
-                minLines = 3,
-            )
-
-            val llmReady = state.llmBaseUrl.isNotBlank() && state.llmModel.isNotBlank()
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(
-                        checked = state.useLlmCompiler,
-                        onCheckedChange = viewModel::setUseLlmCompiler,
-                        enabled = llmReady,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("LLM prompt compiler")
-                        Text(
-                            if (llmReady) {
-                                "Optional. Rewrites the three tiers into one tight prompt using your key."
-                            } else {
-                                "Add an LLM base URL and model in Settings to enable."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Reference image")
-                        Text(
-                            if (state.reference == null) {
-                                "Optional. Local ONNX needs vae_encoder/model.onnx; A1111 supports it; " +
-                                    "cloud is text-to-image only."
-                            } else {
-                                "Loaded. Strength ${"%.2f".format(state.strength)} — lower keeps more of the photo."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (state.reference == null) {
-                        TextButton(
-                            onClick = {
-                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                        ) { Text("Choose") }
-                    } else {
-                        TextButton(onClick = viewModel::clearReference) { Text("Remove") }
-                    }
-                }
-                state.reference?.let { bitmap ->
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = "Reference image",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(150.dp)
-                            .clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop,
-                    )
-                    SliderRow(
-                        label = "Reference strength",
-                        valueText = "%.2f".format(state.strength),
-                        value = state.strength,
-                        range = 0.05f..0.95f,
-                        steps = 17,
-                        onChange = viewModel::setStrength,
-                    )
-                }
-            }
-
-            Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(
-                        checked = state.adultMode,
-                        onCheckedChange = { enabled ->
-                            if (enabled) onAdultRequest() else viewModel.setAdultMode(false)
-                        },
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Adult mode")
-                        Text(
-                            "18+. Child and real-person filters stay on, and child negatives are appended.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                Text(if (showAdvanced) "Hide advanced" else "Advanced · negative prompt, LoRA, seed")
-            }
-            if (showAdvanced) {
-                Panel {
-                    OutlinedTextField(
-                        value = state.negative,
-                        onValueChange = viewModel::setNegative,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Extra negative prompt") },
-                        minLines = 2,
-                    )
-                    OutlinedTextField(
-                        value = state.loraTags,
-                        onValueChange = viewModel::setLoraTags,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("LoRA tags (remote only)") },
-                        placeholder = { Text("detail-tweaker:0.7, ink-style") },
-                        supportingText = {
-                            Text("Comma-separated name or name:weight. A1111 applies them; local ONNX cannot.")
-                        },
-                        singleLine = true,
-                    )
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        OutlinedTextField(
-                            value = state.seedText,
-                            onValueChange = viewModel::setSeedText,
-                            modifier = Modifier.weight(1f),
-                            label = { Text("Seed") },
-                            placeholder = { Text("Blank = random") },
-                            singleLine = true,
-                        )
-                        TextButton(onClick = { viewModel.setSeedText("") }) { Text("Random") }
-                    }
+            if (state.isGenerating) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        state.lastSeed?.let { "Last seed: $it. Re-enter it to reproduce the run." }
-                            ?: "Same seed + same settings = same image on the same engine.",
+                        state.status,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    OutlinedButton(onClick = viewModel::cancelGeneration) { Text("Cancel") }
                 }
-            }
-
-            Button(
-                onClick = viewModel::generate,
-                enabled = !state.isGenerating &&
-                    state.download == null &&
-                    (state.primaryPrompt.isNotBlank() || state.sessionPrompt.isNotBlank() || state.systemPrompt.isNotBlank()),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
+            } else if (state.status.isNotBlank()) {
                 Text(
-                    if (state.isGenerating) "THE ENGINE IS THINKING…" else "GENERATE!",
+                    state.status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                state.engineNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start,
-            )
 
+            state.error?.let { errorText ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OnixMascot(mood = OnixMood.ERROR, size = 64.dp, decorative = true)
+                    Panel(modifier = Modifier.weight(1f)) {
+                        Text("Stop", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                        Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            if (state.warnings.isNotEmpty()) {
+                Text(
+                    state.warnings.joinToString(" "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
 
-        }
-
-        if (state.results.isNotEmpty()) {
-            SectionLabel("This run")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.results) { image ->
-                    Image(
-                        bitmap = image.bitmap.asImageBitmap(),
-                        contentDescription = "Generated image, seed ${image.seed}",
-                        modifier = Modifier
-                            .size(88.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop,
+            state.download?.let { download ->
+                Panel {
+                    Text(download.label, style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(
+                        progress = download.progress,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-        }
 
-        Text(
-            "Output folder: Pictures/InkForge",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(20.dp))
+            if (!state.isGenerating) {
+                SectionLabel("Prompts")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "~${state.tokens} / 75 CLIP tokens",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.truncated) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = viewModel::loadExample) { Text("Load example") }
+                }
+                if (state.truncated) {
+                    Text(
+                        "Long prompts are trimmed from the end. Put the most important detail in “This image”.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = state.systemPrompt,
+                    onValueChange = viewModel::setSystemPrompt,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("System · who the artist is") },
+                    placeholder = { Text("A 1960s American comic book artist, bold ink, cel shading") },
+                    minLines = 2,
+                )
+                OutlinedTextField(
+                    value = state.sessionPrompt,
+                    onValueChange = viewModel::setSessionPrompt,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Session · story, cast, continuity") },
+                    placeholder = { Text("The hero Big Pickle defends Open City from the Evil Delicatessen") },
+                    minLines = 3,
+                )
+                OutlinedTextField(
+                    value = state.primaryPrompt,
+                    onValueChange = viewModel::setPrimaryPrompt,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("This image") },
+                    placeholder = { Text("Big Pickle leaps between rooftops at sunset, blimp behind him") },
+                    minLines = 3,
+                )
+
+                val llmReady = state.llmBaseUrl.isNotBlank() && state.llmModel.isNotBlank()
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(
+                            checked = state.useLlmCompiler,
+                            onCheckedChange = viewModel::setUseLlmCompiler,
+                            enabled = llmReady,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("LLM prompt compiler")
+                            Text(
+                                if (llmReady) {
+                                    "Optional. Rewrites the three tiers into one tight prompt using your key."
+                                } else {
+                                    "Add an LLM base URL and model in Settings to enable."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Reference image")
+                            Text(
+                                if (state.reference == null) {
+                                    "Optional. Local ONNX needs vae_encoder/model.onnx; A1111 supports it; " +
+                                        "cloud is text-to-image only."
+                                } else {
+                                    "Loaded. Strength ${"%.2f".format(state.strength)} — lower keeps more of the photo."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (state.reference == null) {
+                            TextButton(
+                                onClick = {
+                                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                            ) { Text("Choose") }
+                        } else {
+                            TextButton(onClick = viewModel::clearReference) { Text("Remove") }
+                        }
+                    }
+                    state.reference?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "Reference image",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(150.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop,
+                        )
+                        SliderRow(
+                            label = "Reference strength",
+                            valueText = "%.2f".format(state.strength),
+                            value = state.strength,
+                            range = 0.05f..0.95f,
+                            steps = 17,
+                            onChange = viewModel::setStrength,
+                        )
+                    }
+                }
+
+                Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(
+                            checked = state.adultMode,
+                            onCheckedChange = { enabled ->
+                                if (enabled) onAdultRequest() else viewModel.setAdultMode(false)
+                            },
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Adult mode")
+                            Text(
+                                "18+. Child and real-person filters stay on, and child negatives are appended.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    Text(if (showAdvanced) "Hide advanced" else "Advanced · negative prompt, LoRA, seed")
+                }
+                if (showAdvanced) {
+                    Panel {
+                        OutlinedTextField(
+                            value = state.negative,
+                            onValueChange = viewModel::setNegative,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Extra negative prompt") },
+                            minLines = 2,
+                        )
+                        OutlinedTextField(
+                            value = state.loraTags,
+                            onValueChange = viewModel::setLoraTags,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("LoRA tags (remote only)") },
+                            placeholder = { Text("detail-tweaker:0.7, ink-style") },
+                            supportingText = {
+                                Text("Comma-separated name or name:weight. A1111 applies them; local ONNX cannot.")
+                            },
+                            singleLine = true,
+                        )
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            OutlinedTextField(
+                                value = state.seedText,
+                                onValueChange = viewModel::setSeedText,
+                                modifier = Modifier.weight(1f),
+                                label = { Text("Seed") },
+                                placeholder = { Text("Blank = random") },
+                                singleLine = true,
+                            )
+                            TextButton(onClick = { viewModel.setSeedText("") }) { Text("Random") }
+                        }
+                        Text(
+                            state.lastSeed?.let { "Last seed: $it. Re-enter it to reproduce the run." }
+                                ?: "Same seed + same settings = same image on the same engine.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = viewModel::generate,
+                    enabled = !state.isGenerating &&
+                        state.download == null &&
+                        (state.primaryPrompt.isNotBlank() || state.sessionPrompt.isNotBlank() || state.systemPrompt.isNotBlank()),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Text(
+                        if (state.isGenerating) "THE ENGINE IS THINKING…" else "GENERATE!",
+                    )
+                }
+                Text(
+                    state.engineNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start,
+                )
+
+
+            }
+
+            if (state.results.isNotEmpty()) {
+                SectionLabel("This run")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.results) { image ->
+                        Image(
+                            bitmap = image.bitmap.asImageBitmap(),
+                            contentDescription = "Generated image, seed ${image.seed}",
+                            modifier = Modifier
+                                .size(88.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                }
+            }
+
+            Text(
+                "Output folder: Pictures/InkForge",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+        }
     }
 }
 
@@ -625,13 +650,32 @@ private fun ResultPanel(state: UiState, viewModel: InkForgeViewModel) {
                 contentScale = ContentScale.Fit,
             )
         } else {
-            Text(
-                when {
-                    state.isGenerating -> "THE ENGINE IS THINKING…"
-                    else -> "WHAT'S BREWING IN THAT BRAIN?"
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (state.isGenerating) {
+                RainbowSwirl(
+                    modifier = Modifier.fillMaxSize().padding(28.dp),
+                    periodMillis = 9_000,
+                    strokeWidth = 2.dp,
+                    alpha = 0.55f,
+                    arms = 3,
+                )
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OnixMascot(
+                    mood = if (state.isGenerating) OnixMood.THINKING else OnixMood.IDLE,
+                    size = 132.dp,
+                    decorative = true,
+                )
+                Text(
+                    when {
+                        state.isGenerating -> "THE ENGINE IS THINKING…"
+                        else -> "WHAT'S BREWING IN THAT BRAIN?"
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
     if (image != null) {
@@ -640,11 +684,17 @@ private fun ResultPanel(state: UiState, viewModel: InkForgeViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                "Seed ${image.seed}" + (if (image.savedUri != null) " · saved" else ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (state.celebrate) {
+                    OnixMascot(mood = OnixMood.EXCITED, size = 36.dp, decorative = true)
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    "Seed ${image.seed}" + (if (image.savedUri != null) " · saved" else ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(
                     onClick = { viewModel.saveResult(image) },
@@ -665,10 +715,20 @@ private fun estimateSeconds(state: UiState): Int {
     return (plan.secondsPerImage * stepScale * pixelScale).roundToInt().coerceAtLeast(1)
 }
 
-private fun screenIcon(screen: Screen): ImageVector = when (screen) {
-    Screen.GENERATE -> Icons.Filled.Create
-    Screen.GALLERY -> Icons.Filled.List
-    Screen.EXPLORE -> Icons.Filled.Search
-    Screen.SETTINGS -> Icons.Filled.Settings
-    Screen.MODELS -> Icons.Filled.Settings
+@DrawableRes
+private fun screenIcon(screen: Screen): Int = when (screen) {
+    Screen.GENERATE -> R.drawable.ic_nav_create
+    Screen.GALLERY -> R.drawable.ic_nav_gallery
+    Screen.EXPLORE -> R.drawable.ic_nav_explore
+    Screen.SETTINGS -> R.drawable.ic_nav_settings
+    Screen.MODELS -> R.drawable.ic_nav_settings
+}
+
+/** Glyph colours follow the reference sheet: pencil magenta, image cyan, search yellow, gear violet. */
+private fun screenAccent(screen: Screen): Color = when (screen) {
+    Screen.GENERATE -> ACCENT_MAGENTA
+    Screen.GALLERY -> ACCENT_CYAN
+    Screen.EXPLORE -> ACCENT_YELLOW
+    Screen.SETTINGS -> ACCENT_VIOLET
+    Screen.MODELS -> ACCENT_VIOLET
 }

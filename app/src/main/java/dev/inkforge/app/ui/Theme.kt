@@ -55,6 +55,9 @@ val RAINBOW = listOf(
     ACCENT_VIOLET,
 )
 
+/** Signal red for failures. Distinct from the magenta accent. */
+val SIGNAL_RED = Color(0xFFFF3B5C)
+
 private val InkForgeColors = darkColorScheme(
     primary = ACCENT_GREEN,
     onPrimary = Color(0xFF080808),
@@ -66,7 +69,10 @@ private val InkForgeColors = darkColorScheme(
     onSurface = TEXT_PRIMARY,
     surfaceVariant = GRAPHITE,
     onSurfaceVariant = TEXT_SECONDARY,
-    error = Color(0xFF3158),
+    error = SIGNAL_RED,
+    onError = Color(0xFF080808),
+    errorContainer = Color(0xFF3A0C16),
+    onErrorContainer = Color(0xFFFFC2CB),
 )
 
 @Composable
