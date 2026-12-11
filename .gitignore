@@ -21,3 +21,8 @@ Confusion_Engine_Android_Compact_Packet.zip
 ASSET_MANIFEST.md
 OPENHANDS_IMPLEMENTATION_PROMPT.md
 OPENHANDS_README.md
+
+# Local signing material; never commit
+.signing/
+*.jks
+*.keystore
