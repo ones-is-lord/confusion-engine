@@ -84,6 +84,18 @@ base64 -w0 release.jks
 Add these repository secrets: `SIGNING_KEYSTORE_BASE64`,
 `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
 
+This repository already has all four configured, so tagged builds are signed
+with a stable key. Check a downloaded APK with:
+
+```bash
+apksigner verify --print-certs app-release.apk   # SHA-256 must stay constant
+```
+
+The certificate is `CN=Confusion Engine, O=ones-is-lord, C=US`, SHA-256
+`32:CC:9E:AB:1A:8C:AE:23:2B:0F:44:44:B2:C3:F6:72:73:D6:7C:DC:1B:FB:9A:34:38:D1:2D:BB:F0:AE:BA:0A`.
+Rotating the key means every installed copy must be uninstalled first, so keep
+the keystore and its password backed up outside the repository.
+
 ## Project conventions
 
 - Kotlin + Compose only; no WebView, no NDK build.
