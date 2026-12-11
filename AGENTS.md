@@ -90,7 +90,13 @@ repository root:
 ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-GitHub Actions runs this on pushes, pull requests, and manual dispatch. For a
+GitHub Actions runs this on pushes, pull requests, and manual dispatch.
+Dependency resolution prefers Google's Maven Central mirror
+(`maven-central.storage-download.googleapis.com`) because Maven Central returns
+HTTP 429 to shared runner IPs; `mavenCentral()` stays as a fallback and
+`org.gradle.internal.repository.max.retries` is raised in `gradle.properties`.
+A run that fails during configuration with `429 Too Many Requests` is
+infrastructure, not code: re-run it before changing anything. For a
 focused change, run the relevant unit test task; still run the combined CI
 command before handing off when the environment permits. Report unavailable
 tooling or failures plainly rather than treating an unrun build as passing.
