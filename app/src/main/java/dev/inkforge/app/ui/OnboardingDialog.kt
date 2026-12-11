@@ -1,0 +1,48 @@
+package dev.inkforge.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+
+/** First-run introduction. Skippable, shown once per install. */
+@Composable
+fun OnboardingDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("GENERATE. EXPLORE. GET LOST.") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Confusion Engine makes illustration on your phone, with no web wrapper.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "Pick an engine in Settings: on-device ONNX, your own A1111/Forge server, " +
+                        "or an OpenAI-compatible API with your own key.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "Prompts are checked for minor and real-person references. Generated images " +
+                        "are not scanned by the app; the model you install carries its own license " +
+                        "terms.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "Results are saved to Pictures/InkForge and appear in Gallery.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Start creating") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Skip") }
+        },
+    )
+}

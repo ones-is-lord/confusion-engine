@@ -24,17 +24,25 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,6 +82,13 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
         modifier = modifier,
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    if (state.screen == Screen.MODELS) {
+                        IconButton(onClick = { viewModel.selectScreen(Screen.SETTINGS) }) {
+                            Icon(Icons.Filled.ArrowBack, contentDescription = "Back to settings")
+                        }
+                    }
+                },
                 title = {
                     Column {
                         Text("Confusion Engine", fontWeight = FontWeight.Bold)
@@ -92,9 +109,21 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                 ),
             )
         },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                Screen.values().filter { it.inBottomBar }.forEach { screen ->
+                    NavigationBarItem(
+                        selected = state.screen == screen,
+                        onClick = { viewModel.selectScreen(screen) },
+                        icon = { Icon(screenIcon(screen), contentDescription = screen.label) },
+                        label = { Text(screen.label) },
+                    )
+                }
+            }
+        },
     ) { padding ->
         Row(modifier = Modifier.padding(padding).fillMaxSize()) {
-            if (toolbarVisible) {
+            if (toolbarVisible && state.screen == Screen.GENERATE) {
                 SideToolbar(
                     state = state,
                     viewModel = viewModel,
@@ -105,7 +134,8 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
-                    .pointerInput(Unit) {
+                    .pointerInput(state.screen) {
+                        if (state.screen != Screen.GENERATE) return@pointerInput
                         var accumulated = 0f
                         detectVerticalDragGestures(
                             onVerticalDrag = { change, dragAmount ->
@@ -116,16 +146,6 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                         )
                     },
             ) {
-                TabRow(selectedTabIndex = state.screen.ordinal) {
-                    Screen.values().forEach { screen ->
-                        Tab(
-                            selected = state.screen == screen,
-                            onClick = { viewModel.selectScreen(screen) },
-                            text = { Text(screen.label) },
-                        )
-                    }
-                }
-
                 state.message?.let { message ->
                     Row(
                         modifier = Modifier
@@ -150,6 +170,8 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                         viewModel = viewModel,
                         onAdultRequest = { showAdultConfirm = true },
                     )
+                    Screen.GALLERY -> GalleryPane(state = state, viewModel = viewModel)
+                    Screen.EXPLORE -> ExplorePane(state = state, viewModel = viewModel)
                     Screen.MODELS -> ModelsPane(state = state, viewModel = viewModel)
                     Screen.SETTINGS -> SettingsPane(
                         state = state,
@@ -187,6 +209,10 @@ fun InkForgeScreen(viewModel: InkForgeViewModel, modifier: Modifier = Modifier) 
                 }) { Text("Refresh catalog") }
             }
         }
+    }
+
+    if (state.showOnboarding) {
+        OnboardingDialog(onDismiss = viewModel::finishOnboarding)
     }
 
     if (showAdultConfirm) {
@@ -637,4 +663,12 @@ private fun estimateSeconds(state: UiState): Int {
     val stepScale = state.steps.toFloat() / plan.steps.coerceAtLeast(1)
     val pixelScale = (size.width * size.height).toFloat() / (plan.width * plan.height)
     return (plan.secondsPerImage * stepScale * pixelScale).roundToInt().coerceAtLeast(1)
+}
+
+private fun screenIcon(screen: Screen): ImageVector = when (screen) {
+    Screen.GENERATE -> Icons.Filled.Create
+    Screen.GALLERY -> Icons.Filled.List
+    Screen.EXPLORE -> Icons.Filled.Search
+    Screen.SETTINGS -> Icons.Filled.Settings
+    Screen.MODELS -> Icons.Filled.Settings
 }

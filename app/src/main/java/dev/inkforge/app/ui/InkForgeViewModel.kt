@@ -23,6 +23,10 @@ import dev.inkforge.app.engine.RemoteSdEngine
 import dev.inkforge.app.model.ModelKind
 import dev.inkforge.app.model.ModelStore
 import dev.inkforge.app.model.StoredModel
+import dev.inkforge.app.output.GalleryItem
+import dev.inkforge.app.output.GalleryStore
+import dev.inkforge.app.output.GenerationIndex
+import dev.inkforge.app.output.GenerationRecord
 import dev.inkforge.app.output.OutputStore
 import dev.inkforge.app.prompt.LlmPromptCompiler
 import dev.inkforge.app.prompt.PromptComposer
@@ -44,10 +48,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.min
 
-enum class Screen(val label: String) {
+enum class Screen(val label: String, val inBottomBar: Boolean = true) {
     GENERATE("Create"),
-    MODELS("Models"),
+    GALLERY("Gallery"),
+    EXPLORE("Explore"),
     SETTINGS("Settings"),
+    MODELS("Models", inBottomBar = false),
 }
 
 data class DownloadState(val label: String, val progress: Float)
@@ -57,6 +63,14 @@ data class GeneratedImage(
     val seed: Long,
     val prompt: String,
     val savedUri: Uri? = null,
+    val systemPrompt: String = "",
+    val sessionPrompt: String = "",
+    val primaryPrompt: String = "",
+    val negative: String = "",
+    val styleId: String = "",
+    val sizeIndex: Int = 0,
+    val steps: Int = 0,
+    val guidance: Float = 0f,
 )
 
 data class UiState(
@@ -123,6 +137,11 @@ data class UiState(
     val download: DownloadState? = null,
     val tokens: Int = 0,
     val truncated: Boolean = false,
+    val gallery: List<GalleryItem> = emptyList(),
+    val galleryRecords: Map<String, GenerationRecord> = emptyMap(),
+    val galleryLoading: Boolean = false,
+    val viewerItem: GalleryItem? = null,
+    val showOnboarding: Boolean = false,
 )
 
 /**
@@ -137,6 +156,8 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
     private val models = ModelStore(application)
     private val catalogRepository = CatalogRepository(application)
     private val output = OutputStore(application)
+    private val gallery = GalleryStore(application)
+    private val generationIndex = GenerationIndex(File(application.filesDir, "generation_index.tsv"))
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -162,6 +183,7 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
                 adultMode = settings.adultMode,
                 autoSave = settings.autoSave,
                 modelRootPath = models.root.absolutePath,
+                showOnboarding = !settings.onboardingDone,
             )
         }
         refreshDevice()
@@ -174,6 +196,70 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
     fun selectScreen(screen: Screen) = _state.update { it.copy(screen = screen) }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
+
+    fun finishOnboarding() {
+        settings.onboardingDone = true
+        _state.update { it.copy(showOnboarding = false) }
+    }
+
+    // ----------------------------------------------------------------- gallery
+
+    fun refreshGallery() {
+        _state.update { it.copy(galleryLoading = true) }
+        viewModelScope.launch {
+            val items = withContext(Dispatchers.IO) { gallery.list() }
+            val records = withContext(Dispatchers.IO) { generationIndex.load() }
+            _state.update { it.copy(gallery = items, galleryRecords = records, galleryLoading = false) }
+        }
+    }
+
+    fun openGalleryItem(item: GalleryItem) = _state.update { it.copy(viewerItem = item) }
+
+    fun closeGalleryItem() = _state.update { it.copy(viewerItem = null) }
+
+    fun shareGalleryItem(item: GalleryItem) = gallery.share(item.uri)
+
+    fun deleteGalleryItem(item: GalleryItem) {
+        viewModelScope.launch {
+            val deleted = withContext(Dispatchers.IO) {
+                val ok = gallery.delete(item.uri)
+                if (ok) generationIndex.remove(item.uri.toString())
+                ok
+            }
+            _state.update {
+                it.copy(
+                    viewerItem = if (deleted) null else it.viewerItem,
+                    message = if (deleted) "Image deleted." else "Could not delete the image.",
+                )
+            }
+            if (deleted) refreshGallery()
+        }
+    }
+
+    fun regenerateFromGallery(item: GalleryItem) {
+        val record = _state.value.galleryRecords[item.uri.toString()]
+        if (record == null) {
+            _state.update { it.copy(message = "No saved settings for this image.") }
+            return
+        }
+        _state.update {
+            withEstimate(
+                it.copy(
+                    systemPrompt = record.systemPrompt,
+                    sessionPrompt = record.sessionPrompt,
+                    primaryPrompt = record.primaryPrompt,
+                    negative = record.negative,
+                    styleId = record.styleId,
+                    sizeIndex = record.sizeIndex,
+                    steps = record.steps,
+                    guidance = record.guidance,
+                    viewerItem = null,
+                    screen = Screen.GENERATE,
+                ),
+            )
+        }
+        generate()
+    }
 
     // ---------------------------------------------------------------- prompts
 
@@ -970,12 +1056,42 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
 
                     val savedUri = if (settings.autoSave) {
                         withContext(Dispatchers.IO) {
-                            output.save(bitmap, "inkforge_${imageSeed}").getOrNull()
+                            output.save(bitmap, "inkforge_${imageSeed}").getOrNull()?.also { uri ->
+                                generationIndex.record(
+                                    GenerationRecord(
+                                        uri = uri.toString(),
+                                        composedPrompt = positive,
+                                        systemPrompt = current.systemPrompt,
+                                        sessionPrompt = current.sessionPrompt,
+                                        primaryPrompt = current.primaryPrompt,
+                                        negative = current.negative,
+                                        seed = imageSeed,
+                                        styleId = current.styleId,
+                                        sizeIndex = current.sizeIndex,
+                                        steps = steps,
+                                        guidance = guidance,
+                                        createdAt = System.currentTimeMillis(),
+                                    ),
+                                )
+                            }
                         }
                     } else {
                         null
                     }
-                    produced += GeneratedImage(bitmap, imageSeed, positive, savedUri)
+                    produced += GeneratedImage(
+                        bitmap = bitmap,
+                        seed = imageSeed,
+                        prompt = positive,
+                        savedUri = savedUri,
+                        systemPrompt = current.systemPrompt,
+                        sessionPrompt = current.sessionPrompt,
+                        primaryPrompt = current.primaryPrompt,
+                        negative = current.negative,
+                        styleId = current.styleId,
+                        sizeIndex = current.sizeIndex,
+                        steps = steps,
+                        guidance = guidance,
+                    )
                     _state.update { it.copy(results = produced.toList()) }
                 }
 
@@ -1040,7 +1156,24 @@ class InkForgeViewModel(application: Application) : AndroidViewModel(application
     fun saveResult(image: GeneratedImage) {
         viewModelScope.launch {
             val uri = withContext(Dispatchers.IO) {
-                output.save(image.bitmap, "inkforge_${image.seed}").getOrNull()
+                output.save(image.bitmap, "inkforge_${image.seed}").getOrNull()?.also { saved ->
+                    generationIndex.record(
+                        GenerationRecord(
+                            uri = saved.toString(),
+                            composedPrompt = image.prompt,
+                            systemPrompt = image.systemPrompt,
+                            sessionPrompt = image.sessionPrompt,
+                            primaryPrompt = image.primaryPrompt,
+                            negative = image.negative,
+                            seed = image.seed,
+                            styleId = image.styleId,
+                            sizeIndex = image.sizeIndex,
+                            steps = image.steps,
+                            guidance = image.guidance,
+                            createdAt = System.currentTimeMillis(),
+                        ),
+                    )
+                }
             }
             if (uri == null) {
                 _state.update { it.copy(message = "Could not save the image.") }

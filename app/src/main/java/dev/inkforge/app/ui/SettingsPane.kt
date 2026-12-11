@@ -217,6 +217,22 @@ fun SettingsPane(
             }
         }
 
+        SectionLabel("Models")
+        Panel {
+            Text(
+                state.activeModel?.name ?: "No local model installed",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Import ONNX bundles, switch the active model, or refresh the catalog.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = { viewModel.selectScreen(Screen.MODELS) }) {
+                Text("Manage models")
+            }
+        }
+
         SectionLabel("About")
         Panel {
             Text("InkForge 0.1", style = MaterialTheme.typography.bodyMedium)

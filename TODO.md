@@ -14,20 +14,34 @@ conventions.
   environment-specific requirements in `README.md`.
   - **Done when:** `:app:testDebugUnitTest` and `:app:assembleDebug` both pass
     in CI.
+  - Local result: both tasks pass on JDK 17 + Android SDK 34 (11 unit tests,
+    ~25 MB debug APK). Compile errors fixed in `PromptGuard.kt`,
+    `RainbowSpiral.kt`, `SideToolbar.kt`, and `InkForgeScreen.kt`.
+  - Remaining blocker: workflow runs end as `action_required` before any job
+    starts. A repository maintainer must approve the workflow run; the code
+    side is green.
 - [ ] Smoke-test the app on an emulator or device using the mock engine.
   Follow [`docs/DEVICE_SMOKE_TEST.md`](docs/DEVICE_SMOKE_TEST.md).
   - **Done when:** app opens, prompt guard rejects covered prohibited prompts,
     a mock image is generated, and save/settings/model import flows do not
     crash.
+  - Not possible in a container without `/dev/kvm`; needs real hardware or a
+    KVM-capable host.
 
 ## P1 — Keep policy and model terms aligned
 
-- [ ] Verify the exact license and use restrictions for each model users can
+- [x] Verify the exact license and use restrictions for each model users can
   install or configure. Record the source text; do not assume one model's
   terms apply to another.
-- [ ] Confirm whether the selected model's license actually contains the
+  - Documented for SD 1.5 (OpenRAIL-M), SDXL (OpenRAIL++-M), SD 3.5 (Community
+    License + AUP), and FLUX.1 dev/schnell, with source links in
+    `MODEL-LICENSES.md`. Catalog entries are still placeholders; verify each
+    real entry's model card when its download URL is filled in.
+- [x] Confirm whether the selected model's license actually contains the
   remembered restriction on excessive/gratuitous violence. The current
   `MODEL-LICENSES.md` does not establish that as a general term.
+  - Confirmed absent from OpenRAIL-M Attachment A. The SD 1.5 model card lists
+    "egregious violence and gore" under misuse, but that is not a licence term.
 - [ ] Keep prompt-side checks aligned with the documented blacklist. Adult
   NSFW content and fictional violence are allowed by the app policy, subject
   to the selected model's own terms.
@@ -63,13 +77,26 @@ conventions.
 
 ## P1 — Complete the core product experience
 
-- [ ] Add the Create / Gallery / Explore / Settings navigation called for by
+- [x] Add the Create / Gallery / Explore / Settings navigation called for by
   the design direction.
+  - Bottom navigation has the four destinations; Models moved behind
+    Settings → Manage models, with a back arrow.
 - [ ] Build Gallery: grid, full-screen view, favorites/collections, and
   save/share/delete/regenerate actions with generation settings visible.
+  - Done: 3-column grid from MediaStore `Pictures/InkForge`, full-screen
+    viewer, share, delete, and regenerate. Prompts/seed/steps/CFG/style/size
+    are read from the sidecar index (`filesDir/generation_index.tsv`) and shown
+    in the viewer.
+  - Not done: favorites/collections.
+  - Limitation: on API 26–28 the saved URI is a FileProvider URI, so the
+    sidecar lookup misses and those images show no settings and cannot
+    regenerate. API 29+ matches MediaStore URIs.
 - [ ] Build Explore: featured styles, example prompts, templates, and art
   categories.
-- [ ] Add skippable onboarding for the app workflow.
+  - Done: style cards with "Use", six prompt starters, and a category list
+    (categories are labelled as prompt hints, not filters).
+- [x] Add skippable onboarding for the app workflow.
+  - One dialog on first launch, stored in `AppSettings.onboardingDone`.
 - [ ] Add licensed brand assets (rainbow question mark, black cat, anime girl,
   display/body fonts) and wire them into launcher, header, loading, onboarding,
   empty, and error states.

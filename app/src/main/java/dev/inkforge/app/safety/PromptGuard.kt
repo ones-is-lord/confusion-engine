@@ -4,7 +4,7 @@ import android.content.Context
 import dev.inkforge.app.engine.EngineDefaults
 import org.json.JSONArray
 
-/** Blocklists loaded from assets/safety/*.json. Extend the JSON, not the code. */
+/** Blocklists loaded from the JSON files in assets/safety. Extend the JSON, not the code. */
 class SafetyData(
     val minorTerms: List<String>,
     val realPeople: List<String>,

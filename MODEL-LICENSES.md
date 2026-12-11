@@ -33,6 +33,23 @@ So the practical answer is: **use SD1.5-class OpenRAIL-M models for an
 NSFW-capable build.** That is exactly what this app targets. Do not swap in SD3
 or FLUX dev and assume the app license covers it.
 
+Checked sources (2026-12-11):
+
+- SD 1.5 model card and license tag: <https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5>
+  (license `creativeml-openrail-m`). The model card's Direct Use section says
+  the model "is intended for research purposes only"; the license itself grants
+  broader rights. Record that difference rather than treating the card as
+  licence text.
+- CreativeML OpenRAIL-M text: <https://huggingface.co/spaces/CompVis/stable-diffusion-license>
+- SDXL base 1.0 model card: <https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0>
+  (license `creativeml-openrail++-m`).
+- SD 3.5 Large model card: <https://huggingface.co/stabilityai/stable-diffusion-3.5-large>
+  (Stability AI Community License; free below USD 1M annual revenue).
+- Stability AI Acceptable Use Policy: <https://stability.ai/use-policy>
+- FLUX.1 [dev]: <https://huggingface.co/black-forest-labs/FLUX.1-dev>
+  (Non-Commercial License). FLUX.1 [schnell]:
+  <https://huggingface.co/black-forest-labs/FLUX.1-schnell> (Apache-2.0).
+
 ### What OpenRAIL-M actually requires
 
 OpenRAIL-M is permissive about use, including commercial use, but it attaches
@@ -52,6 +69,14 @@ output screening. Check the exact license for each model; do not assume every
 checkpoint has the same restrictions. The app also permits fictional violence,
 but model-specific terms may impose different limits. This guide does not
 establish a universal "no excessive/gratuitous violence" clause.
+
+Verified: Attachment A of the OpenRAIL-M text has no violence restriction. The
+SD 1.5 model card lists "Representations of egregious violence and gore" under
+misuse, but that is model-card guidance, not a licence term. Stability's
+Acceptable Use Policy (which governs the SD3 family, not SD1.5) does prohibit
+"extreme gore" and all sexually explicit content, including "content relating
+to sexual intercourse, sexual acts, or sexual violence" — another reason SD3
+does not fit this app.
 
 If you host model downloads yourself, include the model's license text and the
 use restrictions in the download flow. If users install weights themselves, the

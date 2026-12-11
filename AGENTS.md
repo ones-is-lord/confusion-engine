@@ -23,9 +23,19 @@ direction is underground manga with restrained neon accents; keep generated
 art prominent. Design tokens live in
 `app/src/main/java/dev/inkforge/app/ui/Theme.kt`.
 
+Navigation is a bottom bar: Create, Gallery, Explore, Settings. Models lives
+behind Settings → Manage models. Gallery reads `Pictures/InkForge` through
+MediaStore and pairs each image with a sidecar record in
+`filesDir/generation_index.tsv` so the viewer can show the prompt, seed, steps,
+CFG, style, and size, and regenerate from them. Keep that index write in the
+same path as every save; without it the gallery falls back to "no saved
+settings". On API 26–28 the saved URI is a FileProvider URI and does not match
+the MediaStore URI, so metadata lookup misses there.
+
 The mock engine allows basic app-flow testing without model weights. The local
 ONNX and img2img paths are implemented but have not yet been verified against a
-known-good real model export. The first successful CI build is also pending.
+known-good real model export. The build passes locally with JDK 17 and Android
+SDK 34; CI runs still need maintainer approval before they execute.
 
 ## Code map
 
@@ -36,8 +46,8 @@ known-good real model export. The first successful CI build is also pending.
 - `app/src/main/java/dev/inkforge/app/prompt/` and `safety/`: three-tier prompt
   assembly and prompt-side checks.
 - `app/src/main/java/dev/inkforge/app/model/`, `catalog/`, `settings/`, and
-  `output/`: model import/storage, catalog access, preferences, and saved
-  images.
+  `output/`: model import/storage, catalog access, preferences, saved images,
+  and the gallery/sidecar index.
 - `app/src/main/java/dev/inkforge/app/device/`, `style/`, and `civitai/`:
   device guidance, style presets, and model discovery.
 - `app/src/main/assets/safety/`: prompt blocklists.

@@ -35,6 +35,9 @@ Design goals, in order:
 | Model store + SAF file/folder import + catalog zips | working |
 | Civitai-compatible catalog client | written; Civitai is not a download source by design |
 | Output to `Pictures/InkForge` | working |
+| Gallery (grid, viewer, share, delete, regenerate) | working; regenerate needs API 29+ sidecar match |
+| Explore (styles, prompt starters, categories) | working |
+| Bottom navigation + first-run onboarding | working |
 | Mock renderer | working; lets you exercise the whole app with no weights |
 
 `MockDiffusionEngine` is used when no runnable ONNX bundle is installed and no
@@ -147,6 +150,14 @@ rainbow spiral loading indicator plus the status line; after it finishes,
 the prompt/settings return and the results are shown. The app is named
 Confusion Engine; the tagline "GENERATE. EXPLORE. GET LOST." appears in the
 header.
+
+Navigation is a bottom bar with Create, Gallery, Explore and Settings. Models
+moved behind Settings → Manage models and opens with a back arrow. Gallery
+lists the images in `Pictures/InkForge` and offers full-screen view, share,
+delete and regenerate; regenerate restores the saved prompts, style, size,
+steps and CFG from a sidecar index written at save time. Explore has style
+cards, prompt starters and a category list. A skippable onboarding dialog
+shows once on first launch.
 
 Remaining brand assets (pixelated rainbow question mark, black cat mascot,
 anime girl, display fonts) are still to be added as image/font resources.
@@ -265,8 +276,13 @@ assumed to use input `sample` and output `latent_sample`; rename in
 
 ## Build
 
-Requires JDK 17 + Android SDK 34. A full Android build has not yet been
-verified. The checked-in Gradle wrapper downloads and uses Gradle 8.7.
+Requires JDK 17 + Android SDK 34. The checked-in Gradle wrapper downloads and
+uses Gradle 8.7.
+
+Verified on Debian 13 with Temurin JDK 17.0.21 and Android SDK
+platforms;android-34 + build-tools;34.0.0: `:app:testDebugUnitTest` (11 tests)
+and `:app:assembleDebug` both pass. The debug APK is about 25 MB. CI has not
+run green yet; see `TODO.md`.
 
 ```bash
 ./gradlew :app:testDebugUnitTest   # prompt guard, no model needed
@@ -346,13 +362,15 @@ app/src/main/java/dev/inkforge/app/
   catalog/CatalogRepository.kt ONNX-only catalog + zip install
   civitai/CivitaiClient.kt     API client, kept for discovery experiments
   output/OutputStore.kt        Pictures/InkForge via MediaStore
+  output/GalleryStore.kt       reads/deletes/shares saved images
+  output/GenerationIndex.kt    sidecar prompt/settings index for the gallery
   settings/AppSettings.kt      engine choice, BYOK keys, adult mode
   safety/PromptGuard.kt        prompt filter + adult negatives
   style/StylePresets.kt        locked styles, sizes, step/CFG defaults
   ui/                          screen, panes, view model, theme
 app/src/main/assets/safety/    blocklists (edit these)
 app/src/main/assets/catalog/   ONNX model catalog template
-app/src/test/                  PromptGuard unit tests
+app/src/test/                  PromptGuard, scheduler, and index unit tests
 ```
 
 ---

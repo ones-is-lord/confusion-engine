@@ -67,6 +67,10 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean(KEY_AUTOSAVE, true)
         set(value) = prefs.edit().putBoolean(KEY_AUTOSAVE, value).apply()
 
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
+
     var activeModelId: String
         get() = prefs.getString(KEY_ACTIVE_MODEL, "") ?: ""
         set(value) = prefs.edit().putString(KEY_ACTIVE_MODEL, value).apply()
@@ -104,6 +108,7 @@ class AppSettings(context: Context) {
         const val KEY_LLM_MODEL = "llm_model"
         const val KEY_ADULT = "adult_mode"
         const val KEY_AUTOSAVE = "auto_save"
+        const val KEY_ONBOARDING = "onboarding_done"
         const val KEY_ACTIVE_MODEL = "active_model"
         const val KEY_STEPS = "steps"
         const val KEY_CFG = "guidance"
