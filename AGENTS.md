@@ -1,0 +1,83 @@
+# Agent guide
+
+Read this guide first, then use `README.md` for product and build details,
+`TODO.md` for the prioritized work queue, and `MODEL-LICENSES.md` before
+changing model or distribution guidance. Keep those documents consistent when
+project status or decisions change. See
+`docs/OUTPUT_SAFETY_RESEARCH.md` for the initial classifier review and
+`docs/DEVICE_SMOKE_TEST.md` for manual Android verification.
+
+## Project snapshot
+
+Confusion Engine is a native Android app built with Kotlin and Jetpack Compose.
+The user-facing brand is Confusion Engine; the Android namespace and many
+internal identifiers retain the historical `dev.inkforge.app` / InkForge name.
+Do not rename package identifiers as part of unrelated work.
+
+The current UI pass includes the dark neon theme; a toggleable style, size, and
+tuning toolbar; swipe-down quick actions; file/folder model import choices; and
+the rainbow generation indicator. Prompt/settings controls hide while
+generation runs. The remote engine surfaces API error bodies, and the UI warns
+when a reference image is incompatible with the selected engine. The visual
+direction is underground manga with restrained neon accents; keep generated
+art prominent. Design tokens live in
+`app/src/main/java/dev/inkforge/app/ui/Theme.kt`.
+
+The mock engine allows basic app-flow testing without model weights. The local
+ONNX and img2img paths are implemented but have not yet been verified against a
+known-good real model export. The first successful CI build is also pending.
+
+## Code map
+
+- `app/src/main/java/dev/inkforge/app/ui/`: Compose screens and
+  `InkForgeViewModel`.
+- `app/src/main/java/dev/inkforge/app/engine/`: `DiffusionEngine` contract
+  plus mock, ONNX, A1111/Forge, and OpenAI-compatible engines.
+- `app/src/main/java/dev/inkforge/app/prompt/` and `safety/`: three-tier prompt
+  assembly and prompt-side checks.
+- `app/src/main/java/dev/inkforge/app/model/`, `catalog/`, `settings/`, and
+  `output/`: model import/storage, catalog access, preferences, and saved
+  images.
+- `app/src/main/java/dev/inkforge/app/device/`, `style/`, and `civitai/`:
+  device guidance, style presets, and model discovery.
+- `app/src/main/assets/safety/`: prompt blocklists.
+- `app/src/main/assets/catalog/`: catalog template.
+- `app/src/test/`: JVM unit tests.
+
+## Build and verification
+
+Use JDK 17, Android SDK 34, and the checked-in Gradle 8.7 wrapper. From the
+repository root:
+
+```bash
+./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+```
+
+GitHub Actions runs this on pushes, pull requests, and manual dispatch. For a
+focused change, run the relevant unit test task; still run the combined CI
+command before handing off when the environment permits. Report unavailable
+tooling or failures plainly rather than treating an unrun build as passing.
+After a build passes, use [`docs/DEVICE_SMOKE_TEST.md`](docs/DEVICE_SMOKE_TEST.md)
+for manual device coverage.
+
+## Implementation guidance
+
+- Follow the existing `DiffusionEngine` boundary when changing generation
+  behavior; do not couple UI screens directly to a specific engine.
+- Preserve visible error reporting. In particular, do not turn unsupported
+  model formats, missing ONNX components, or remote API errors into silent
+  success or mock output.
+- Keep prompt-side checks applied to all prompt tiers and the final composed
+  prompt. Output-side checks for blacklisted subjects are not implemented and
+  remain a release blocker.
+- The product permits adult NSFW content and fictional violence. Do not add a
+  generic NSFW or violence classifier as a hard rejection gate; focus safety
+  work on the prohibited subjects defined by the prompt guard and model
+  licenses.
+- Reference images are not currently inspected. Do not describe prompt checks
+  or user warnings as an output guarantee.
+- Model and LoRA weights, API keys, and generated/user images do not belong in
+  the repository or APK. Read `MODEL-LICENSES.md` before adding model catalog
+  entries or distribution instructions.
+- Keep changes focused, add tests for behavior changed, and update
+  `README.md`/`TODO.md` when status or project direction changes.

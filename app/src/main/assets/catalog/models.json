@@ -1,0 +1,41 @@
+[
+  {
+    "id": "sd15-anime-int8",
+    "name": "Anime / Cel · int8 (ONNX)",
+    "baseModel": "SD 1.5",
+    "sizeMb": 1100,
+    "minRamMb": 3600,
+    "nsfw": false,
+    "description": "512px anime checkpoint, int8 quantised. The baseline that fits 4 GB phones. Export with a vae_encoder graph to enable reference images.",
+    "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
+    "triggerWords": ["anime", "cel shading"],
+    "zipUrl": "",
+    "zipSha256": ""
+  },
+  {
+    "id": "sd15-comic-fp16",
+    "name": "American Comic · fp16 (ONNX)",
+    "baseModel": "SD 1.5",
+    "sizeMb": 1800,
+    "minRamMb": 6000,
+    "nsfw": false,
+    "description": "Bold-ink comic checkpoint at fp16. Best at 512x768 with 24 steps.",
+    "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
+    "triggerWords": ["american comic", "bold ink"],
+    "zipUrl": "",
+    "zipSha256": ""
+  },
+  {
+    "id": "sd15-manga-int8",
+    "name": "Manga / Ink · int8 (ONNX)",
+    "baseModel": "SD 1.5",
+    "sizeMb": 1100,
+    "minRamMb": 3600,
+    "nsfw": false,
+    "description": "Black-and-white ink and screentone checkpoint, int8. Good for panels and line art.",
+    "license": "CreativeML OpenRAIL-M (fine-tune terms may add restrictions)",
+    "triggerWords": ["manga", "ink", "screentone"],
+    "zipUrl": "",
+    "zipSha256": ""
+  }
+]

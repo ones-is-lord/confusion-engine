@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+
+# Local model weights and generated output
+*.onnx
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+/models/
+/outputs/
