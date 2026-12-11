@@ -78,7 +78,7 @@ or push it directly:
 
 ```bash
 adb push sd15_onnx/text_encoder sd15_onnx/unet sd15_onnx/vae_decoder \
-  /sdcard/Android/data/dev.inkforge.app/files/models/sd15/
+  /sdcard/Android/data/dev.confusionengine.app/files/models/sd15/
 ```
 
 Catalog zips use the same layout, optionally wrapped in one top-level folder;

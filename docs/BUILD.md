@@ -99,8 +99,8 @@ the keystore and its password backed up outside the repository.
 ## Project conventions
 
 - Kotlin + Compose only; no WebView, no NDK build.
-- `dev.inkforge.app` is the historical package name. Do not rename it in
-  unrelated work.
+- The application id is `dev.confusionengine.app`. Changing it makes the app a
+  separate install with no upgrade path, so treat it as fixed.
 - Engine code implements the `DiffusionEngine` interface, so a new backend does
   not touch the UI.
 - Keep unit tests runnable without a device or model weights.

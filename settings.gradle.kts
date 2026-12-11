@@ -18,5 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "InkForge"
+rootProject.name = "ConfusionEngine"
 include(":app")

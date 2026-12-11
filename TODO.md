@@ -17,7 +17,7 @@ conventions.
   - CI run 48739477235 (push) and 48739482369 (pull request) both pass at
     `ffd6c1f`: every step green, 17 unit tests, debug APK built.
   - Compile errors fixed in `PromptGuard.kt`, `RainbowSpiral.kt`,
-    `SideToolbar.kt`, and `InkForgeScreen.kt`. The earlier `action_required`
+    `SideToolbar.kt`, and `ConfusionEngineScreen.kt`. The earlier `action_required`
     runs came from an actor without repository access; pushing from an
     account with access starts the workflow normally.
 - [ ] Smoke-test the app on an emulator or device using the mock engine.
@@ -94,7 +94,7 @@ conventions.
     Settings → Manage models, with a back arrow.
 - [ ] Build Gallery: grid, full-screen view, favorites/collections, and
   save/share/delete/regenerate actions with generation settings visible.
-  - Done: 3-column grid from MediaStore `Pictures/InkForge`, full-screen
+  - Done: 3-column grid from MediaStore `Pictures/ConfusionEngine`, full-screen
     viewer, share, delete, and regenerate. Prompts/seed/steps/CFG/style/size
     are read from the sidecar index (`filesDir/generation_index.tsv`) and shown
     in the viewer.
@@ -157,6 +157,6 @@ conventions.
 - Brand artwork is integrated from the supplied packet; no custom display font
   has been supplied, so the wordmark is an image and the UI uses the platform
   type scale.
-- The application package retains the historical InkForge name.
+- The application package retains the historical ConfusionEngine name.
 - Never commit model weights, secrets, or generated images. Check
   `MODEL-LICENSES.md` for model-specific requirements.

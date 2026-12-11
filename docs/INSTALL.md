@@ -40,7 +40,7 @@ adb install -r confusion-engine-0.1.0-test.2-arm64.apk
 different key; uninstall it first:
 
 ```bash
-adb uninstall dev.inkforge.app
+adb uninstall dev.confusionengine.app
 adb install confusion-engine-0.1.0-test.2-arm64.apk
 ```
 
@@ -52,7 +52,7 @@ See [`BUILD.md`](BUILD.md). The debug APK lands in
 ## First run
 
 The first launch shows a short dialog: generate, explore, get lost. It explains
-the three engines and that images are saved to `Pictures/InkForge`. Dismiss it
+the three engines and that images are saved to `Pictures/ConfusionEngine`. Dismiss it
 with **Start creating** or **Skip**; it does not appear again.
 
 The Create screen opens with the plan panel filled in from a hardware scan: RAM,
@@ -84,7 +84,7 @@ which engine is actually in use.
    Import folder**, or by pushing it:
 
    ```bash
-   adb push sd15_onnx /sdcard/Android/data/dev.inkforge.app/files/models/sd15/
+   adb push sd15_onnx /sdcard/Android/data/dev.confusionengine.app/files/models/sd15/
    ```
 
 3. Settings → Manage models → select it as active.
@@ -145,7 +145,7 @@ fallback, so generation never depends on it.
 5. Press **Generate**. Controls hide while the run is in progress; Onix thinks,
    the swirl turns, and the result appears with its seed.
 
-Results are saved to `Pictures/InkForge` when auto-save is on (Settings →
+Results are saved to `Pictures/ConfusionEngine` when auto-save is on (Settings →
 Output). Turn it off to keep a session private; the Save button on a result
 still writes the file.
 
@@ -153,8 +153,8 @@ still writes the file.
 
 | Path | Contents |
 | --- | --- |
-| `Pictures/InkForge/` | Generated images, visible to the gallery and any file manager |
-| `Android/data/dev.inkforge.app/files/models/` | Installed model bundles |
+| `Pictures/ConfusionEngine/` | Generated images, visible to the gallery and any file manager |
+| `Android/data/dev.confusionengine.app/files/models/` | Installed model bundles |
 | App-private storage | Settings, API keys, and `generation_index.tsv` |
 
 `generation_index.tsv` is what lets Gallery → Regenerate restore the prompt,
@@ -164,17 +164,18 @@ the MediaStore URI, so the viewer shows no saved settings there.
 ## Updating and uninstalling
 
 - Install the new APK over the old one, provided both are signed with the same
-  key. Release builds use the Android debug key unless repository signing
-  secrets are configured, so switching between a local debug build and a
-  release build usually needs an uninstall first.
+  key and share the application id. Builds before `0.1.0-test.3` used a
+  different application id, so uninstall that app once before installing this
+  one. Release builds are signed with the repository's release key; a local
+  debug build is not, so switching between them needs an uninstall.
 - Uninstalling removes settings, API keys and model bundles. Generated images in
-  `Pictures/InkForge` stay behind; delete them yourself.
+  `Pictures/ConfusionEngine` stay behind; delete them yourself.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `App not installed` / `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Different signing key | `adb uninstall dev.inkforge.app`, then install |
+| `App not installed` / `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Different signing key | `adb uninstall dev.confusionengine.app`, then install |
 | Play Protect warns about the APK | Sideloaded app outside the store | Choose "Install anyway"; the APK is built from this repository by GitHub Actions |
 | Generate fails with "no runnable model" | Only a loose `.onnx` file was imported | Install a full bundle: `text_encoder/`, `unet/`, `vae_decoder/` |
 | Generation is killed or the device restarts | Model too large for RAM | Use an int8 bundle, 512², batch 1 |

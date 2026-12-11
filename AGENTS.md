@@ -14,9 +14,10 @@ build/signing/release in `docs/BUILD.md`, the content policy in
 ## Project snapshot
 
 Confusion Engine is a native Android app built with Kotlin and Jetpack Compose.
-The user-facing brand is Confusion Engine; the Android namespace and many
-internal identifiers retain the historical `dev.inkforge.app` / InkForge name.
-Do not rename package identifiers as part of unrelated work.
+The brand, the package (`dev.confusionengine.app`), the class names, the output
+folder and the UI strings all read Confusion Engine. Earlier working titles are
+gone from the tree: do not reintroduce them anywhere in code, assets or docs,
+and do not rename the package again as part of unrelated work.
 
 The current UI pass includes the dark neon theme; a toggleable style, size, and
 tuning toolbar; swipe-down quick actions; file/folder model import choices; and
@@ -25,10 +26,10 @@ generation runs. The remote engine surfaces API error bodies, and the UI warns
 when a reference image is incompatible with the selected engine. The visual
 direction is underground manga with restrained neon accents; keep generated
 art prominent. Design tokens live in
-`app/src/main/java/dev/inkforge/app/ui/Theme.kt`.
+`app/src/main/java/dev/confusionengine/app/ui/Theme.kt`.
 
 Navigation is a bottom bar: Create, Gallery, Explore, Settings. Models lives
-behind Settings → Manage models. Gallery reads `Pictures/InkForge` through
+behind Settings → Manage models. Gallery reads `Pictures/ConfusionEngine` through
 MediaStore and pairs each image with a sidecar record in
 `filesDir/generation_index.tsv` so the viewer can show the prompt, seed, steps,
 CFG, style, and size, and regenerate from them. Keep that index write in the
@@ -70,16 +71,16 @@ Rules that keep the visual system coherent:
 
 ## Code map
 
-- `app/src/main/java/dev/inkforge/app/ui/`: Compose screens and
-  `InkForgeViewModel`.
-- `app/src/main/java/dev/inkforge/app/engine/`: `DiffusionEngine` contract
+- `app/src/main/java/dev/confusionengine/app/ui/`: Compose screens and
+  `ConfusionEngineViewModel`.
+- `app/src/main/java/dev/confusionengine/app/engine/`: `DiffusionEngine` contract
   plus mock, ONNX, A1111/Forge, and OpenAI-compatible engines.
-- `app/src/main/java/dev/inkforge/app/prompt/` and `safety/`: three-tier prompt
+- `app/src/main/java/dev/confusionengine/app/prompt/` and `safety/`: three-tier prompt
   assembly and prompt-side checks.
-- `app/src/main/java/dev/inkforge/app/model/`, `catalog/`, `settings/`, and
+- `app/src/main/java/dev/confusionengine/app/model/`, `catalog/`, `settings/`, and
   `output/`: model import/storage, catalog access, preferences, saved images,
   and the gallery/sidecar index.
-- `app/src/main/java/dev/inkforge/app/device/`, `style/`, and `civitai/`:
+- `app/src/main/java/dev/confusionengine/app/device/`, `style/`, and `civitai/`:
   device guidance, style presets, and model discovery.
 - `app/src/main/assets/safety/`: prompt blocklists.
 - `app/src/main/assets/catalog/`: catalog template.

@@ -68,7 +68,7 @@ multi-gigabyte download fail later.
 | Three-tier prompts, 75-token budgeting, truncation warning | working |
 | Prompt guard, blocklists, unit tests | working |
 | Model store: folder import, zip install, catalog client | working |
-| Output to `Pictures/InkForge`, gallery, viewer, share, delete | working |
+| Output to `Pictures/ConfusionEngine`, gallery, viewer, share, delete | working |
 | Gallery regenerate from the sidecar index | working on API 29+ |
 | Explore (styles, starters, categories) and onboarding | working |
 | Brand pass: Onix mascot, adaptive icon, Compose swirl, vector glyphs | working |
@@ -97,7 +97,7 @@ remote-only and the app says so.
 EXIF rotation applied and a centre crop rather than a stretch. A1111 passes the
 reference through its own API. Cloud is text-only and states that.
 
-**Output.** Images go to the public `Pictures/InkForge` through MediaStore, with
+**Output.** Images go to the public `Pictures/ConfusionEngine` through MediaStore, with
 a sidecar index that lets Gallery restore the prompt, seed, steps, CFG, style and
 size for regenerate.
 
@@ -188,7 +188,7 @@ publishes a pre-release APK. Build, signing and release notes:
 ## Layout
 
 ```
-app/src/main/java/dev/inkforge/app/
+app/src/main/java/dev/confusionengine/app/
   MainActivity.kt              Compose host + legacy storage permission
   engine/                      DiffusionEngine contract, ONNX, A1111, cloud, mock
   prompt/                      three tiers + optional LLM compiler

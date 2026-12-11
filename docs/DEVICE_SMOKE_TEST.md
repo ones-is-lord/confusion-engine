@@ -28,7 +28,7 @@ validation. Generated images are not scanned by the app.
   engine/reference combinations and a missing local VAE encoder show clear
   explanations rather than silently generating a different result.
 - [ ] Saving a result succeeds when enabled; the file appears in
-  `Pictures/InkForge`. Disabling auto-save prevents the automatic save.
+  `Pictures/ConfusionEngine`. Disabling auto-save prevents the automatic save.
 
 ## Models, settings, and errors
 
