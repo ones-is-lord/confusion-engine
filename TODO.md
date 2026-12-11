@@ -75,6 +75,17 @@ conventions.
   - **Done when:** a documented model bundle can generate and save a result on
     device, with repeatable setup steps and tests or recorded device checks.
 
+## P0 — Publish installable builds
+
+- [x] Add a release workflow that builds an installable APK and publishes it as
+  a GitHub pre-release on a `v*` tag or manual dispatch.
+  - **Done when:** the release page has an APK that installs on a device.
+  - Workflow: `.github/workflows/release.yml`. Signed with the debug key until
+    signing secrets are added, so installs work but a later key change forces
+    an uninstall.
+- [ ] Add a stable release keystore and the four signing secrets.
+- [ ] Set `versionCode`/`versionName` from the tag so updates install cleanly.
+
 ## P1 — Complete the core product experience
 
 - [x] Add the Create / Gallery / Explore / Settings navigation called for by

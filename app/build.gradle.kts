@@ -18,9 +18,26 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+    // A real release key comes from the environment; without one the release
+    // build falls back to the debug key so CI can still produce an installable
+    // APK for sideloading.
+    val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

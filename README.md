@@ -289,6 +289,32 @@ Actions runs the same command and passes on push and pull request.
 ./gradlew :app:assembleDebug
 ```
 
+### Releases and sideloading
+
+Pushing a `v*` tag, or running the **Release** workflow from the Actions tab,
+builds `:app:assembleRelease` and publishes the APK as a GitHub pre-release.
+The file is named `confusion-engine-<version>-arm64.apk`; it targets arm64
+devices with Android 8.0 (API 26) or newer, which covers current tablets.
+
+The release build is signed with the Android debug key unless repository
+signing secrets exist. A debug-signed APK installs normally, but Android will
+refuse to update an install signed with a different key, so uninstall before
+switching. To sign with a stable key, create a keystore, base64-encode it, and
+add these repository secrets:
+
+```bash
+keytool -genkeypair -v -keystore release.jks -alias confusion -keyalg RSA \
+  -keysize 4096 -validity 10000
+base64 -w0 release.jks   # paste into SIGNING_KEYSTORE_BASE64
+```
+
+`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, and
+`SIGNING_KEY_PASSWORD`. Keep the keystore file; losing it means you can never
+update an existing install.
+
+To install on a tablet: open the release page on the device, download the APK,
+and allow installation from that source when prompted.
+
 Run these commands from the repository root.
 `minSdk 26`, `targetSdk 34`, `arm64-v8a` only. The app allows cleartext HTTP
 because an A1111 server on your LAN is usually `http://192.168.x.x:7860`.
