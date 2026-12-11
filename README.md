@@ -280,9 +280,9 @@ Requires JDK 17 + Android SDK 34. The checked-in Gradle wrapper downloads and
 uses Gradle 8.7.
 
 Verified on Debian 13 with Temurin JDK 17.0.21 and Android SDK
-platforms;android-34 + build-tools;34.0.0: `:app:testDebugUnitTest` (11 tests)
-and `:app:assembleDebug` both pass. The debug APK is about 25 MB. CI has not
-run green yet; see `TODO.md`.
+platforms;android-34 + build-tools;34.0.0: `:app:testDebugUnitTest` (17 tests)
+and `:app:assembleDebug` both pass. The debug APK is about 26 MB. GitHub
+Actions runs the same command and passes on push and pull request.
 
 ```bash
 ./gradlew :app:testDebugUnitTest   # prompt guard, no model needed

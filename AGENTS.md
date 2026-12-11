@@ -35,7 +35,9 @@ the MediaStore URI, so metadata lookup misses there.
 The mock engine allows basic app-flow testing without model weights. The local
 ONNX and img2img paths are implemented but have not yet been verified against a
 known-good real model export. The build passes locally with JDK 17 and Android
-SDK 34; CI runs still need maintainer approval before they execute.
+SDK 34, and GitHub Actions passes the same command on push and pull request.
+Runs pushed by an unauthenticated actor are held at `action_required` until a
+maintainer approves them; push from an account with repository access instead.
 
 ## Code map
 

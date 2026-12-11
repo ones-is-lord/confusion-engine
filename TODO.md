@@ -10,16 +10,16 @@ conventions.
 - [x] Add the Gradle 8.7 wrapper and pin its distribution checksum.
 - [x] Add GitHub Actions for wrapper validation, JVM unit tests, and debug APK
   assembly.
-- [ ] Get the first successful CI run. Fix build/test failures and record any
+- [x] Get the first successful CI run. Fix build/test failures and record any
   environment-specific requirements in `README.md`.
   - **Done when:** `:app:testDebugUnitTest` and `:app:assembleDebug` both pass
     in CI.
-  - Local result: both tasks pass on JDK 17 + Android SDK 34 (11 unit tests,
-    ~25 MB debug APK). Compile errors fixed in `PromptGuard.kt`,
-    `RainbowSpiral.kt`, `SideToolbar.kt`, and `InkForgeScreen.kt`.
-  - Remaining blocker: workflow runs end as `action_required` before any job
-    starts. A repository maintainer must approve the workflow run; the code
-    side is green.
+  - CI run 48739477235 (push) and 48739482369 (pull request) both pass at
+    `ffd6c1f`: every step green, 17 unit tests, debug APK built.
+  - Compile errors fixed in `PromptGuard.kt`, `RainbowSpiral.kt`,
+    `SideToolbar.kt`, and `InkForgeScreen.kt`. The earlier `action_required`
+    runs came from an actor without repository access; pushing from an
+    account with access starts the workflow normally.
 - [ ] Smoke-test the app on an emulator or device using the mock engine.
   Follow [`docs/DEVICE_SMOKE_TEST.md`](docs/DEVICE_SMOKE_TEST.md).
   - **Done when:** app opens, prompt guard rejects covered prohibited prompts,
